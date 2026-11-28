@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class BikeAvailability(DataObject):
-    __schema_name__ = 'BikeAvailability'
     bikes: int | None
     county_code: str | None
     docks: int | None
@@ -22,7 +21,6 @@ class BikeAvailability(DataObject):
 
 @dataclass(kw_only=True)
 class BikeAvailabilityNow(DataObject):
-    __schema_name__ = 'BikeAvailabilityNow'
     bikes: int | None
     docks: int | None
     ebikes: int | None
@@ -34,7 +32,6 @@ class BikeAvailabilityNow(DataObject):
 
 @dataclass(kw_only=True)
 class BikeAvailabilitySite(DataObject):
-    __schema_name__ = 'BikeAvailabilitySite'
     address: str | None
     capacity: int | None
     city: str | None
@@ -48,7 +45,6 @@ class BikeAvailabilitySite(DataObject):
 
 @dataclass(kw_only=True)
 class BusStop(DataObject):
-    __schema_name__ = 'BusStop'
     county_code: str | None
     lat: float | None
     lng: float | None
@@ -59,7 +55,6 @@ class BusStop(DataObject):
 
 @dataclass(kw_only=True)
 class CarPark(DataObject):
-    __schema_name__ = 'CarPark'
     address: str | None
     car_park_id: str | None
     county_code: str | None
@@ -71,7 +66,6 @@ class CarPark(DataObject):
 
 @dataclass(kw_only=True)
 class EvLive(DataObject):
-    __schema_name__ = 'EvLive'
     broken: int | None
     county_code: str | None
     free: int | None
@@ -81,7 +75,6 @@ class EvLive(DataObject):
 
 @dataclass(kw_only=True)
 class EvLiveNow(DataObject):
-    __schema_name__ = 'EvLiveNow'
     broken: int | None
     fetched_at: datetime | None
     free: int | None
@@ -92,7 +85,6 @@ class EvLiveNow(DataObject):
 
 @dataclass(kw_only=True)
 class EvLiveSite(DataObject):
-    __schema_name__ = 'EvLiveSite'
     ac_connectors: int | None
     charging_points: int | None
     charging_rate: str | None
@@ -111,7 +103,6 @@ class EvLiveSite(DataObject):
 
 @dataclass(kw_only=True)
 class Flight(DataObject):
-    __schema_name__ = 'Flight'
     actual_at: datetime | None
     airline_id: str | None
     airline_name: str | None
@@ -130,7 +121,6 @@ class Flight(DataObject):
 
 @dataclass(kw_only=True)
 class FlightSite(DataObject):
-    __schema_name__ = 'FlightSite'
     airport_id: str | None
     city: str | None
     country: str | None
@@ -142,7 +132,6 @@ class FlightSite(DataObject):
 
 @dataclass(kw_only=True)
 class FreewayTraffic(DataObject):
-    __schema_name__ = 'FreewayTraffic'
     level: int | None
     observed_at: datetime | None
     section_id: str | None
@@ -152,7 +141,6 @@ class FreewayTraffic(DataObject):
 
 @dataclass(kw_only=True)
 class FreewayTrafficSite(DataObject):
-    __schema_name__ = 'FreewayTrafficSite'
     county_code: str | None
     direction: str | None
     end_name: str | None
@@ -166,7 +154,6 @@ class FreewayTrafficSite(DataObject):
 
 @dataclass(kw_only=True)
 class RailAlert(DataObject):
-    __schema_name__ = 'RailAlert'
     alert_id: str | None
     description: str | None
     ends_at: datetime | None
@@ -186,7 +173,6 @@ class RailAlert(DataObject):
 
 @dataclass(kw_only=True)
 class TrafficAccident(DataObject):
-    __schema_name__ = 'TrafficAccident'
     accident_id: str | None
     accident_type: str | None
     cause: str | None
@@ -207,7 +193,6 @@ class TrafficAccident(DataObject):
 
 @dataclass(kw_only=True)
 class TraLive(DataObject):
-    __schema_name__ = 'TraLive'
     avg_delay_min: float | None
     delayed: int | None
     max_delay_min: int | None
@@ -217,7 +202,6 @@ class TraLive(DataObject):
 
 @dataclass(kw_only=True)
 class TraLiveNow(DataObject):
-    __schema_name__ = 'TraLiveNow'
     delay_min: int | None
     station_id: str | None
     station_name: str | None
@@ -229,7 +213,6 @@ class TraLiveNow(DataObject):
 
 @dataclass(kw_only=True)
 class TraLiveSite(DataObject):
-    __schema_name__ = 'TraLiveSite'
     address: str | None
     county_code: str | None
     lat: float | None

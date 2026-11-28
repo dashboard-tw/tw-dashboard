@@ -12,7 +12,6 @@ from .metadata import Field
 
 @dataclass(kw_only=True)
 class DownloadIndex(DataObject):
-    __schema_name__ = 'DownloadIndex'
     dataset: str | _Missing = MISSING
     description: str | _Missing = MISSING
     fields: list[Field] | _Missing = MISSING
@@ -24,7 +23,6 @@ class DownloadIndex(DataObject):
 
 @dataclass(kw_only=True)
 class DownloadIndexFilesItem(DataObject):
-    __schema_name__ = 'DownloadIndexFilesItem'
     bytes: int | _Missing = MISSING
     file: str | _Missing = MISSING
     generated_at: datetime | _Missing = MISSING

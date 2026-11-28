@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class CrimeMonth(DataObject):
-    __schema_name__ = 'CrimeMonth'
     cases: int | None
     category: str | None
     county_code: str | None
@@ -19,7 +18,6 @@ class CrimeMonth(DataObject):
 
 @dataclass(kw_only=True)
 class Election(DataObject):
-    __schema_name__ = 'Election'
     area: str | None
     cand_no: str | None
     elected: bool | None
@@ -32,7 +30,6 @@ class Election(DataObject):
 
 @dataclass(kw_only=True)
 class ElectionLive(DataObject):
-    __schema_name__ = 'ElectionLive'
     cand_no: int | None
     county_code: str | None
     elected: bool | None
@@ -44,7 +41,6 @@ class ElectionLive(DataObject):
 
 @dataclass(kw_only=True)
 class LowIncome(DataObject):
-    __schema_name__ = 'LowIncome'
     li_households: float | None
     li_persons: float | None
     mli_households: float | None
@@ -54,7 +50,6 @@ class LowIncome(DataObject):
 
 @dataclass(kw_only=True)
 class PopulationYear(DataObject):
-    __schema_name__ = 'PopulationYear'
     county_code: str | None
     female: int | None
     households: int | None
@@ -65,7 +60,6 @@ class PopulationYear(DataObject):
 
 @dataclass(kw_only=True)
 class ProtectionCase(DataObject):
-    __schema_name__ = 'ProtectionCase'
     cases: int | None
     county_code: str | None
     gender: str | None
@@ -76,7 +70,6 @@ class ProtectionCase(DataObject):
 
 @dataclass(kw_only=True)
 class Referendum(DataObject):
-    __schema_name__ = 'Referendum'
     agree: float | None
     agree_pct: float | None
     case_no: int | None
@@ -90,7 +83,6 @@ class Referendum(DataObject):
 
 @dataclass(kw_only=True)
 class VitalMonth(DataObject):
-    __schema_name__ = 'VitalMonth'
     births: int | None
     county_code: str | None
     deaths: int | None
@@ -101,7 +93,6 @@ class VitalMonth(DataObject):
 
 @dataclass(kw_only=True)
 class WelfareFacility(DataObject):
-    __schema_name__ = 'WelfareFacility'
     address: str | None
     category: str | None
     code: str | None

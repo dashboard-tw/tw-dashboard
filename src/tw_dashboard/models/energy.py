@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class FuelPrice(DataObject):
-    __schema_name__ = 'FuelPrice'
     effective_at: datetime | None
     price: float | None
     product: str | None
@@ -19,7 +18,6 @@ class FuelPrice(DataObject):
 
 @dataclass(kw_only=True)
 class FuelStation(DataObject):
-    __schema_name__ = 'FuelStation'
     address: str | None
     county_code: str | None
     freeway: bool | None
@@ -38,7 +36,6 @@ class FuelStation(DataObject):
 
 @dataclass(kw_only=True)
 class PowerGen(DataObject):
-    __schema_name__ = 'PowerGen'
     capacity_mw: float | None
     net_gen_mw: float | None
     observed_at: datetime | None
@@ -48,7 +45,6 @@ class PowerGen(DataObject):
 
 @dataclass(kw_only=True)
 class PowerGenSite(DataObject):
-    __schema_name__ = 'PowerGenSite'
     county_code: str | None
     fuel_type: str | None
     is_private: bool | None
@@ -59,7 +55,6 @@ class PowerGenSite(DataObject):
 
 @dataclass(kw_only=True)
 class PowerLoad(DataObject):
-    __schema_name__ = 'PowerLoad'
     fore_indicator: str | None
     fore_peak_hours: str | None
     fore_peak_load_mw: float | None
@@ -73,7 +68,6 @@ class PowerLoad(DataObject):
 
 @dataclass(kw_only=True)
 class PowerOutage(DataObject):
-    __schema_name__ = 'PowerOutage'
     area: str | None
     county_code: str | None
     district: str | None
@@ -86,7 +80,6 @@ class PowerOutage(DataObject):
 
 @dataclass(kw_only=True)
 class PowerPeakDaily(DataObject):
-    __schema_name__ = 'PowerPeakDaily'
     date: date | None
     indicator: str | None
     peak_load_mw: float | None
@@ -97,7 +90,6 @@ class PowerPeakDaily(DataObject):
 
 @dataclass(kw_only=True)
 class PowerRegion(DataObject):
-    __schema_name__ = 'PowerRegion'
     gen_mw: float | None
     load_mw: float | None
     observed_at: datetime | None
@@ -106,7 +98,6 @@ class PowerRegion(DataObject):
 
 @dataclass(kw_only=True)
 class PowerSales(DataObject):
-    __schema_name__ = 'PowerSales'
     county_code: str | None
     kwh: int | None
     month: date | None
@@ -115,7 +106,6 @@ class PowerSales(DataObject):
 
 @dataclass(kw_only=True)
 class PowerSupplyDaily(DataObject):
-    __schema_name__ = 'PowerSupplyDaily'
     date: date | None
     industrial_gwh: float | None
     net_peak_capacity_mw: float | None
@@ -127,7 +117,6 @@ class PowerSupplyDaily(DataObject):
 
 @dataclass(kw_only=True)
 class PowerSupplyForecast(DataObject):
-    __schema_name__ = 'PowerSupplyForecast'
     forecast_date: date | None
     net_peak_capacity_mw: float | None
     peak_load_mw: float | None
@@ -138,7 +127,6 @@ class PowerSupplyForecast(DataObject):
 
 @dataclass(kw_only=True)
 class RenewableMonth(DataObject):
-    __schema_name__ = 'RenewableMonth'
     gen_mwh: float | None
     month: date | None
     source: str | None

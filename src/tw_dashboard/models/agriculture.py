@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class CropOutput(DataObject):
-    __schema_name__ = 'CropOutput'
     crop: str | None
     output: float | None
     value: float | None
@@ -19,7 +18,6 @@ class CropOutput(DataObject):
 
 @dataclass(kw_only=True)
 class FarmPrice(DataObject):
-    __schema_name__ = 'FarmPrice'
     avg_price: float | None
     category: str | None
     crop: str | None
@@ -30,7 +28,6 @@ class FarmPrice(DataObject):
 
 @dataclass(kw_only=True)
 class Fishery(DataObject):
-    __schema_name__ = 'Fishery'
     area: str | None
     fishery: str | None
     tons: float | None
@@ -39,7 +36,6 @@ class Fishery(DataObject):
 
 @dataclass(kw_only=True)
 class FoodRejection(DataObject):
-    __schema_name__ = 'FoodRejection'
     disposal: str | None
     hs_code: str | None
     origin: str | None
@@ -52,7 +48,6 @@ class FoodRejection(DataObject):
 
 @dataclass(kw_only=True)
 class HogTrade(DataObject):
-    __schema_name__ = 'HogTrade'
     day: date | None
     head: int | None
     market: str | None
@@ -62,7 +57,6 @@ class HogTrade(DataObject):
 
 @dataclass(kw_only=True)
 class PoultryPrice(DataObject):
-    __schema_name__ = 'PoultryPrice'
     broiler_large: float | None
     broiler_retail: float | None
     broiler_small: float | None
@@ -73,7 +67,6 @@ class PoultryPrice(DataObject):
 
 @dataclass(kw_only=True)
 class Shelter(DataObject):
-    __schema_name__ = 'Shelter'
     address: str | None
     code: str | None
     county_code: str | None
@@ -92,7 +85,6 @@ class Shelter(DataObject):
 
 @dataclass(kw_only=True)
 class ShelterAnimal(DataObject):
-    __schema_name__ = 'ShelterAnimal'
     age: str | None
     animal_id: int | None
     body_type: str | None
@@ -109,7 +101,6 @@ class ShelterAnimal(DataObject):
 
 @dataclass(kw_only=True)
 class ShelterReport(DataObject):
-    __schema_name__ = 'ShelterReport'
     capacity: int | None
     closed_at: datetime | None
     county_code: str | None
@@ -127,7 +118,6 @@ class ShelterReport(DataObject):
 
 @dataclass(kw_only=True)
 class ShelterStats(DataObject):
-    __schema_name__ = 'ShelterStats'
     accepted: int | None
     adopted: int | None
     county_code: str | None

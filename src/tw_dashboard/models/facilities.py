@@ -9,7 +9,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class ChildcareCenter(DataObject):
-    __schema_name__ = 'ChildcareCenter'
     address: str | None
     county_code: str | None
     facility_id: str | None
@@ -20,7 +19,6 @@ class ChildcareCenter(DataObject):
 
 @dataclass(kw_only=True)
 class Library(DataObject):
-    __schema_name__ = 'Library'
     address: str | None
     county_code: str | None
     lat: float | None
@@ -31,7 +29,6 @@ class Library(DataObject):
 
 @dataclass(kw_only=True)
 class PublicToilet(DataObject):
-    __schema_name__ = 'PublicToilet'
     county_code: str | None
     diaper: bool | None
     grade: str | None
@@ -45,7 +42,6 @@ class PublicToilet(DataObject):
 
 @dataclass(kw_only=True)
 class School(DataObject):
-    __schema_name__ = 'School'
     address: str | None
     code: str | None
     county_code: str | None
@@ -58,7 +54,6 @@ class School(DataObject):
 
 @dataclass(kw_only=True)
 class SchoolStudents(DataObject):
-    __schema_name__ = 'SchoolStudents'
     classes: int | None
     county_code: str | None
     level: str | None
@@ -69,7 +64,6 @@ class SchoolStudents(DataObject):
 
 @dataclass(kw_only=True)
 class SportsVenue(DataObject):
-    __schema_name__ = 'SportsVenue'
     category: str | None
     county_code: str | None
     lat: float | None
@@ -81,7 +75,6 @@ class SportsVenue(DataObject):
 
 @dataclass(kw_only=True)
 class TourismAttraction(DataObject):
-    __schema_name__ = 'TourismAttraction'
     address: str | None
     attraction_id: str | None
     classes: str | None
@@ -97,7 +90,6 @@ class TourismAttraction(DataObject):
 
 @dataclass(kw_only=True)
 class TourismHotel(DataObject):
-    __schema_name__ = 'TourismHotel'
     address: str | None
     capacity: int | None
     class_: int | None
