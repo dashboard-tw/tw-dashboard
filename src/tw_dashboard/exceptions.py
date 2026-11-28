@@ -30,9 +30,13 @@ class SessionExists(RequesterException):
 class SessionClosed(RequesterException):
     """Session not open"""
 
+    pass
+
 
 class ResponseClosed(RequesterException):
     """Response unavailable"""
+
+    pass
 
 
 class APIError(RequesterException):
