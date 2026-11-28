@@ -1,0 +1,184 @@
+import asyncio
+import copy
+import json
+import unittest
+
+import aiohttp
+from aiohttp import web
+
+from tw_dashboard import (
+    CacheManager,
+    Client,
+    MethodNotFound,
+    Requester,
+    ResponseClosed,
+    SessionClosed,
+    SessionExists,
+)
+from tw_dashboard.utils import MISSING
+
+
+class CacheTests(unittest.TestCase):
+    def test_cache_operations(self):
+        cache = CacheManager()
+        cache.set("key", None)
+        self.assertIn("key", cache)
+        self.assertIsNone(cache.get("key"))
+        with self.assertRaises(KeyError):
+            cache.set("key", 2)
+        cache.set("key", 2, force=True)
+        snapshot = copy.copy(cache)
+        snapshot["key"] = 3
+        self.assertEqual(cache.pop("key"), 2)
+        with self.assertRaises(KeyError):
+            cache.pop("key")
+        self.assertIsNone(cache.pop("key", default=None))
+        with self.assertRaises(KeyError):
+            cache.remove("key")
+        cache.remove("key", force=True)
+        cache.set("key", 1)
+        cache.remove("key")
+        self.assertEqual(cache.get("missing", default=5), 5)
+        cache.set("key", 1)
+        cache.clear()
+        self.assertEqual(len(cache), 0)
+
+    def test_missing_sentinel(self):
+        self.assertFalse(MISSING)
+        self.assertEqual(repr(MISSING), "...")
+        self.assertIs(copy.copy(MISSING), MISSING)
+        self.assertIs(copy.deepcopy(MISSING), MISSING)
+
+    def test_configuration(self):
+        for url in (
+            "relative",
+            "ftp://example.com",
+            "https://user:pass@example.com",
+            "https://example.com?q=1",
+            "https://example.com#fragment",
+        ):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                Requester(base_url=url)
+        for timeout in (0, -1):
+            with self.assertRaises(ValueError):
+                Requester(timeout)
+        first, second = Client(), Client()
+        first.cache.set("key", 1)
+        self.assertNotIn("key", second.cache)
+
+
+class HTTPTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        app = web.Application()
+        app.router.add_route("*", "/api/v1/{path:.*}", self.handle)
+        self.runner = web.AppRunner(app)
+        await self.runner.setup()
+        self.site = web.TCPSite(self.runner, "127.0.0.1", 0)
+        await self.site.start()
+        port = self.site._server.sockets[0].getsockname()[1]
+        self.base_url = f"http://127.0.0.1:{port}/api/v1/"
+
+    async def asyncTearDown(self):
+        await self.runner.cleanup()
+
+    async def handle(self, request):
+        path = request.match_info["path"]
+        if path == "error":
+            return web.Response(status=400, text="bad request")
+        if path == "empty":
+            return web.Response(status=204)
+        if path == "empty200":
+            return web.Response()
+        if path == "text":
+            return web.Response(text="not JSON")
+        if path == "invalid":
+            return web.Response(text="{", content_type="application/json")
+        if path == "slow":
+            await asyncio.sleep(0.1)
+        return web.json_response(
+            {
+                "method": request.method,
+                "path": request.path,
+                "query": dict(request.query),
+                "auth": request.headers.get("Authorization"),
+                "body": await request.json() if request.can_read_body else None,
+            }
+        )
+
+    async def test_methods_and_parameters(self):
+        async with Client(base_url=self.base_url, token="secret") as client:
+            for method in ("get", "post", "put", "patch", "delete"):
+                data = await getattr(client, method)(
+                    "/echo", params={"page": "2"}, json={"value": 1}
+                )
+                self.assertEqual(data["method"], method.upper())
+                self.assertEqual(data["path"], "/api/v1/echo")
+                self.assertEqual(data.query.to_dict(), {"page": "2"})
+                self.assertEqual(data.body.to_dict(), {"value": 1})
+                self.assertEqual(data["auth"], "Bearer secret")
+            status, data = await client.requester.request("options", "echo")
+            self.assertEqual(status, 200)
+            self.assertEqual(data["method"], "OPTIONS")
+            self.assertIsNone(await client.request("HEAD", "echo"))
+        self.assertTrue(client.closed)
+
+    async def test_lifecycle(self):
+        requester = Requester(base_url=self.base_url)
+        self.assertTrue(requester.closed)
+        with self.assertRaises(SessionClosed):
+            await requester.request("GET")
+        await requester.close()
+        async with requester:
+            with self.assertRaises(SessionExists):
+                requester.init()
+            self.assertEqual(requester._session.timeout.total, 300)
+        await requester.close()
+        async with requester:
+            self.assertEqual((await requester.request("GET", "echo"))[0], 200)
+        client = Client(base_url=self.base_url)
+        with self.assertRaises(RuntimeError):
+            async with client:
+                raise RuntimeError("caller failed")
+        self.assertTrue(client.closed)
+
+    async def test_errors_and_empty_bodies(self):
+        async with Requester(base_url=self.base_url) as requester:
+            for path in ("empty", "empty200"):
+                self.assertIsNone((await requester.request("GET", path))[1])
+            with self.assertRaises(aiohttp.ClientResponseError) as caught:
+                await requester.request("GET", "error")
+            self.assertEqual(caught.exception.status, 400)
+            with self.assertRaises(aiohttp.ContentTypeError):
+                await requester.request("GET", "text")
+            with self.assertRaises(json.JSONDecodeError):
+                await requester.request("GET", "invalid")
+            with self.assertRaises(MethodNotFound):
+                await requester.request("TRACE", "echo")
+            for path in ("https://example.com", "//example.com"):
+                with self.assertRaises(ValueError):
+                    await requester.request("GET", path)
+            self.assertEqual((await requester.request("GET", "echo"))[0], 200)
+
+    async def test_timeout(self):
+        async with Requester(0.01, base_url=self.base_url) as requester:
+            self.assertEqual(requester._session.timeout.total, 0.01)
+            with self.assertRaises(asyncio.TimeoutError):
+                await requester.request("GET", "slow")
+
+    async def test_response_release(self):
+        from unittest.mock import AsyncMock, Mock
+
+        requester = Requester()
+        response = Mock()
+        response.status = 200
+        response.method = "GET"
+        response.closed = True
+        response.read = AsyncMock(return_value=b"{}")
+        response.json = AsyncMock(return_value={})
+        self.assertEqual(await requester._handle_response(response), (200, {}))
+        response.close.assert_called_once_with()
+        response.close.reset_mock()
+        response.read.side_effect = aiohttp.ClientConnectionError("closed")
+        with self.assertRaises(ResponseClosed):
+            await requester._handle_response(response)
+        response.close.assert_called_once_with()
