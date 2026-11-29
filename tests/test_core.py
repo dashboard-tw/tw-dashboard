@@ -63,8 +63,8 @@ class CacheTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Requester(timeout)
         first, second = Client(), Client()
-        first.cache.set("key", 1)
-        self.assertNotIn("key", second.cache)
+        first._cache.set("key", 1)
+        self.assertNotIn("key", second._cache)
 
 
 class HTTPTests(unittest.IsolatedAsyncioTestCase):
@@ -119,7 +119,7 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
             status, data = await client.requester.request("options", "echo")
             self.assertEqual(status, 200)
             self.assertEqual(data["method"], "OPTIONS")
-            self.assertIsNone(await client.request("HEAD", "echo"))
+            self.assertIsNone(await client._request("HEAD", "echo"))
         self.assertTrue(client.closed)
 
     async def test_lifecycle(self):

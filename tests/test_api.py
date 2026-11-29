@@ -264,14 +264,14 @@ class EndpointTests(test_core.HTTPTests):
             token = await client.authenticate("id +&", "secret +&")
             assert isinstance(token, models.Token)
             assert self.payloads["token"] == ("POST", "application/x-www-form-urlencoded", {"grant_type": "client_credentials", "client_id": "id +&", "client_secret": "secret +&"})
-            assert (await client.get("echo")).auth == "Bearer access"
+            assert (await client._get("echo")).auth == "Bearer access"
             with self.assertRaises(APIError):
                 await client.authenticate("id", "invalid")
-            assert (await client.get("echo")).auth == "Bearer access"
+            assert (await client._get("echo")).auth == "Bearer access"
         async with client:
-            assert (await client.get("echo")).auth == "Bearer access"
+            assert (await client._get("echo")).auth == "Bearer access"
             client.requester.set_token(None)
-            assert (await client.get("echo")).auth is None
+            assert (await client._get("echo")).auth is None
 
     async def test_authenticate_timeout(self):
         from unittest.mock import AsyncMock, patch
@@ -291,8 +291,8 @@ class EndpointTests(test_core.HTTPTests):
 
         async with Client(base_url=self.base_url) as client:
             first = await client.authenticate("cached id", "cached secret")
-            assert client.cache.get("auth.token") is first
-            credentials = client.cache.get("auth.credentials")
+            assert client._cache.get("auth.token") is first
+            credentials = client._cache.get("auth.credentials")
             assert credentials.client_id == "cached id"
             assert credentials.client_secret == "cached secret"
             refreshed = models.Token(access_token="refreshed", token_type="Bearer", expires_in=86400)
@@ -300,8 +300,8 @@ class EndpointTests(test_core.HTTPTests):
                 assert await client.refresh_token(timeout=7) is refreshed
                 assert get_token.call_args.kwargs["body"].to_dict() == credentials.to_dict()
                 assert get_token.call_args.kwargs["timeout"].total == 7
-            assert client.cache.get("auth.token") is refreshed
-            assert (await client.get("echo")).auth == "Bearer refreshed"
+            assert client._cache.get("auth.token") is refreshed
+            assert (await client._get("echo")).auth == "Bearer refreshed"
             await client.refresh_token()
             assert self.payloads["token"][2]["client_id"] == "cached id"
             assert self.payloads["token"][2]["client_secret"] == "cached secret"
@@ -314,8 +314,8 @@ class EndpointTests(test_core.HTTPTests):
             other = Client(base_url=self.base_url, token="manual")
             with self.assertRaises(RuntimeError):
                 await other.refresh_token()
-            assert other.cache.get("auth.token") is None
-            client.cache.clear()
+            assert other._cache.get("auth.token") is None
+            client._cache.clear()
             with self.assertRaises(RuntimeError):
                 await client.refresh_token()
 
@@ -324,15 +324,15 @@ class EndpointTests(test_core.HTTPTests):
 
         async with Client(base_url=self.base_url) as client:
             token = await client.authenticate("id", "secret")
-            credentials = client.cache.get("auth.credentials")
+            credentials = client._cache.get("auth.credentials")
             with patch.object(client, "get_token", new_callable=AsyncMock, side_effect=TimeoutError):
                 with self.assertRaises(TimeoutError):
                     await client.refresh_token()
             with self.assertRaises(APIError):
                 await client.authenticate("other", "invalid")
-            assert client.cache.get("auth.token") is token
-            assert client.cache.get("auth.credentials") is credentials
-            assert (await client.get("echo")).auth == "Bearer access"
+            assert client._cache.get("auth.token") is token
+            assert client._cache.get("auth.credentials") is credentials
+            assert (await client._get("echo")).auth == "Bearer access"
 
     async def test_csv_rows_are_objects(self):
         async with Client(base_url=self.base_url) as client:

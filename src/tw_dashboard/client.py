@@ -26,18 +26,18 @@ class Client(APIMethods):
     """Async API client"""
 
     def __init__(self, timeout: int | float = 300, *, base_url: str = "https://dashboard.tw/api/v1", token: str | None = None) -> None:
-        self.requester = Requester(timeout, base_url=base_url, token=token)
-        self.cache = CacheManager()
+        self._requester = Requester(timeout, base_url=base_url, token=token)
+        self._cache = CacheManager()
 
     @property
     def closed(self) -> bool:
-        return self.requester.closed
+        return self._requester.closed
 
-    def init(self) -> None:
-        self.requester.init()
+    def _init(self) -> None:
+        self._requester.init()
 
     async def close(self) -> None:
-        await self.requester.close()
+        await self._requester.close()
 
     async def authenticate(self, client_id: str, client_secret: str, *, timeout: int | float = 30) -> Token:
         """Authenticate and cache credentials"""
@@ -46,14 +46,14 @@ class Client(APIMethods):
         token = await self.get_token(body=GetTokenBody(grant_type="client_credentials", client_id=client_id, client_secret=client_secret), timeout=aiohttp.ClientTimeout(total=timeout))
         if not isinstance(token, Token) or token.token_type != "Bearer" or not token.access_token:
             raise ValueError("Expected a non-empty Bearer token response.")
-        self.requester.set_token(token.access_token)
-        self.cache.set("auth.credentials", GetTokenBody(grant_type="client_credentials", client_id=client_id, client_secret=client_secret), force=True)
-        self.cache.set("auth.token", token, force=True)
+        self._requester.set_token(token.access_token)
+        self._cache.set("auth.credentials", GetTokenBody(grant_type="client_credentials", client_id=client_id, client_secret=client_secret), force=True)
+        self._cache.set("auth.token", token, force=True)
         return token
 
     async def refresh_token(self, *, timeout: int | float = 30) -> Token:
         """Refresh the cached token"""
-        credentials = self.cache.get("auth.credentials")
+        credentials = self._cache.get("auth.credentials")
         if not isinstance(credentials, GetTokenBody):
             raise RuntimeError("Call authenticate(client_id, client_secret) before refreshing the token.")
         if not isinstance(credentials.client_id, str) or not isinstance(credentials.client_secret, str):
@@ -61,15 +61,15 @@ class Client(APIMethods):
         return await self.authenticate(credentials.client_id, credentials.client_secret, timeout=timeout)
 
     async def __aenter__(self) -> "Client":
-        self.init()
+        self._init()
         return self
 
     async def __aexit__(self, exc_type: type[BaseException] | None, exc_value: BaseException | None, traceback: TracebackType | None) -> None:
         await self.close()
 
-    async def request(self, method: str, path: str = "", **kwargs: Any) -> Any:
+    async def _request(self, method: str, path: str = "", **kwargs: Any) -> Any:
         """Send a request"""
-        _, data = await self.requester.request(method, path, **kwargs)
+        _, data = await self._requester.request(method, path, **kwargs)
         return convert(data)
 
     async def _call_operation(self, method: str, path: str, arguments: dict[str, Any], *, parameters: tuple[tuple[str, str, bool], ...] = (), response_type: Any = Any, meta_type: Any = None, body: Any = MISSING, body_type: Any = Any, body_required: bool = False, form: bool = False, origin: bool = False, binary: bool = False, detailed: bool = False, **request_options: Any) -> Any:
@@ -95,14 +95,14 @@ class Client(APIMethods):
         if body is not MISSING:
             payload = serialize(convert(serialize(body), body_type))
             request_options["data" if form else "json"] = payload
-        base_url = self.requester._api
+        base_url = self._requester._api
         if origin:
             url = urlsplit(base_url)
             base_url = urlunsplit((url.scheme, url.netloc, "", "", ""))
         # Preserve compression
         if binary:
             request_options.setdefault("auto_decompress", False)
-        response = await self.requester._request(method, path, _base_url=base_url, params=params, headers=headers, **request_options)
+        response = await self._requester._request(method, path, _base_url=base_url, params=params, headers=headers, **request_options)
         try:
             raw = await response.read()
             meta = None
@@ -133,17 +133,17 @@ class Client(APIMethods):
         finally:
             response.close()
 
-    async def get(self, path: str = "", **kwargs: Any) -> Any:
-        return await self.request("GET", path, **kwargs)
+    async def _get(self, path: str = "", **kwargs: Any) -> Any:
+        return await self._request("GET", path, **kwargs)
 
-    async def post(self, path: str = "", **kwargs: Any) -> Any:
-        return await self.request("POST", path, **kwargs)
+    async def _post(self, path: str = "", **kwargs: Any) -> Any:
+        return await self._request("POST", path, **kwargs)
 
-    async def put(self, path: str = "", **kwargs: Any) -> Any:
-        return await self.request("PUT", path, **kwargs)
+    async def _put(self, path: str = "", **kwargs: Any) -> Any:
+        return await self._request("PUT", path, **kwargs)
 
-    async def patch(self, path: str = "", **kwargs: Any) -> Any:
-        return await self.request("PATCH", path, **kwargs)
+    async def _patch(self, path: str = "", **kwargs: Any) -> Any:
+        return await self._request("PATCH", path, **kwargs)
 
-    async def delete(self, path: str = "", **kwargs: Any) -> Any:
-        return await self.request("DELETE", path, **kwargs)
+    async def _delete(self, path: str = "", **kwargs: Any) -> Any:
+        return await self._request("DELETE", path, **kwargs)
