@@ -15,7 +15,7 @@ from .requester import Requester
 
 __title__ = "tw_dashboard"
 __author__ = "littlecommandcat"
-__license__ = "GNU GPLv3"
+__license__ = "MIT"
 __copyright__ = "Copyright 2026-present littlecommandcat"
 __version__ = "0.1.0"
 
