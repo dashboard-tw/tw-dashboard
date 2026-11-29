@@ -8,3 +8,5 @@ build/
 open-api-client/
 
 openapi.json
+
+.env
