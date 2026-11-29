@@ -108,7 +108,7 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
     async def test_methods_and_parameters(self):
         async with Client(base_url=self.base_url, token="secret") as client:
             for method in ("get", "post", "put", "patch", "delete"):
-                data = await getattr(client, method)(
+                data = await getattr(client, "_" + method)(
                     "/echo", params={"page": "2"}, json={"value": 1}
                 )
                 self.assertEqual(data["method"], method.upper())
@@ -116,7 +116,7 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(data.query.to_dict(), {"page": "2"})
                 self.assertEqual(data.body.to_dict(), {"value": 1})
                 self.assertEqual(data["auth"], "Bearer secret")
-            status, data = await client.requester.request("options", "echo")
+            status, data = await client._requester.request("options", "echo")
             self.assertEqual(status, 200)
             self.assertEqual(data["method"], "OPTIONS")
             self.assertIsNone(await client._request("HEAD", "echo"))

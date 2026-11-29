@@ -270,7 +270,7 @@ class EndpointTests(test_core.HTTPTests):
             assert (await client._get("echo")).auth == "Bearer access"
         async with client:
             assert (await client._get("echo")).auth == "Bearer access"
-            client.requester.set_token(None)
+            client._requester.set_token(None)
             assert (await client._get("echo")).auth is None
 
     async def test_authenticate_timeout(self):
@@ -367,7 +367,7 @@ class FullCoverageTests(test_core.unittest.IsolatedAsyncioTestCase):
                     response.read = AsyncMock(return_value=json.dumps(payload).encode() if media == "application/json" else b"test")
                     response.json = AsyncMock(return_value=payload)
                     response.text = AsyncMock(return_value="test")
-                    client.requester._request = AsyncMock(return_value=response)
+                    client._requester._request = AsyncMock(return_value=response)
                     arguments = {attribute_name(p["name"]): sample(p["schema"]) for p in op.get("parameters", [])}
                     if "requestBody" in op:
                         arguments["body"] = sample(next(iter(op["requestBody"]["content"].values()))["schema"])
@@ -380,7 +380,7 @@ class FullCoverageTests(test_core.unittest.IsolatedAsyncioTestCase):
 
                         assert serialize(result.data) == payload["data"]
                         assert serialize(result.meta) == payload["meta"]
-                    args, kwargs = client.requester._request.call_args
+                    args, kwargs = client._requester._request.call_args
                     assert args[0] == op["method"]
                     assert "{" not in args[1]
                     if op.get("servers", [{}])[0].get("url") == "/":
