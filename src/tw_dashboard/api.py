@@ -5,7 +5,6 @@ from abc import ABC, abstractmethod
 from typing import Any, Literal
 
 from . import models
-from .model import APIResponse
 from .utils import MISSING, _Missing
 
 
