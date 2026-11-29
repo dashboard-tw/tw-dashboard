@@ -13,11 +13,11 @@ from .model import (
     CSVDocument,
     Download,
     TextDocument,
-    api_schema,
     convert,
     serialize,
 )
 from .models.auth import GetTokenBody, Token
+from .models.error import Error, OAuthError
 from .requester import Requester
 from .utils import MISSING
 
@@ -72,63 +72,52 @@ class Client(APIMethods):
         _, data = await self.requester.request(method, path, **kwargs)
         return convert(data)
 
-    async def _call_operation(self, operation_id: str, arguments: dict[str, Any], *, body: Any = MISSING, detailed: bool = False, **request_options: Any) -> Any:
-        operation = api_schema()["operations"][operation_id]
-        path = operation["path"]
+    async def _call_operation(self, method: str, path: str, arguments: dict[str, Any], *, parameters: tuple[tuple[str, str, bool], ...] = (), response_type: Any = Any, meta_type: Any = None, body: Any = MISSING, body_type: Any = Any, body_required: bool = False, form: bool = False, origin: bool = False, binary: bool = False, detailed: bool = False, **request_options: Any) -> Any:
         params = dict(request_options.pop("params", {}))
         headers = dict(request_options.pop("headers", {}))
-        for parameter in operation.get("parameters", []):
-            name = parameter["name"]
+        for name, location, required in parameters:
             value = arguments.get(name, MISSING)
             if value is MISSING:
-                if parameter.get("required"):
+                if required:
                     raise ValueError(f"Missing required parameter: {name}")
                 continue
             value = serialize(value)
             if isinstance(value, bool):
                 value = str(value).lower()
-            if parameter["in"] == "path":
+            if location == "path":
                 path = path.replace("{" + name + "}", quote(str(value), safe=""))
-            elif parameter["in"] == "header":
+            elif location == "header":
                 headers[name] = str(value)
             else:
                 params[name] = value
-        if "requestBody" in operation:
-            definition = operation["requestBody"]
-            if body is MISSING and definition.get("required"):
-                raise ValueError("This operation requires a request body.")
-            if body is not MISSING:
-                content = definition["content"]
-                media_type = next(iter(content))
-                # Normalize models
-                payload = serialize(convert(serialize(body), content[media_type]["schema"]))
-                request_options["data" if media_type == "application/x-www-form-urlencoded" else "json"] = payload
+        if body is MISSING and body_required:
+            raise ValueError("This operation requires a request body.")
+        if body is not MISSING:
+            payload = serialize(convert(serialize(body), body_type))
+            request_options["data" if form else "json"] = payload
         base_url = self.requester._api
-        if operation.get("servers", [{}])[0].get("url") == "/":
+        if origin:
             url = urlsplit(base_url)
             base_url = urlunsplit((url.scheme, url.netloc, "", "", ""))
         # Preserve compression
-        binary_download = any("application/gzip" in definition.get("content", {}) for status, definition in operation["responses"].items() if status.startswith("2"))
-        if binary_download:
+        if binary:
             request_options.setdefault("auto_decompress", False)
-        response = await self.requester._request(operation["method"], path, _base_url=base_url, params=params, headers=headers, **request_options)
+        response = await self.requester._request(method, path, _base_url=base_url, params=params, headers=headers, **request_options)
         try:
             raw = await response.read()
             meta = None
             content_type = response.content_type
-            response_definition = operation["responses"].get(str(response.status), {})
-            definition = response_definition.get("content", {}).get(content_type, {})
             if not raw:
                 data = None
             elif content_type == "application/json" or content_type.endswith("+json"):
                 payload = await response.json()
-                schema = definition.get("schema", {})
-                properties = schema.get("properties", {})
-                if 200 <= response.status < 300 and "data" in properties and "meta" in properties:
-                    data = convert(payload["data"], properties["data"])
-                    meta = convert(payload.get("meta"), properties["meta"])
+                if response.status >= 400:
+                    data = convert(payload, OAuthError if path == "/auth/token" else Error)
+                elif 200 <= response.status < 300 and meta_type is not None:
+                    data = convert(payload["data"], response_type)
+                    meta = convert(payload.get("meta"), meta_type)
                 else:
-                    data = convert(payload, schema)
+                    data = convert(payload, response_type)
             elif content_type == "text/csv":
                 text = await response.text()
                 data = CSVDocument(text, content_type, [convert(row) for row in csv.DictReader(io.StringIO(text.lstrip("\ufeff")))])

@@ -4,13 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tw-dashboard"
-version = "0.1.0"
-description = "TW Dashboard API Library"
+dynamic = ["version"]
+description = "Typed asynchronous Python client for the dashboard.tw API"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
-keywords = ["taiwan", "dashboard", "open-data", "aiohttp", "asyncio"]
+authors = [
+    { name = "littlecommandcat" },
+]
+keywords = ["tw", "taiwan", "dashboard", "dashboard-tw", "tw-dashboard", "open-data"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: AsyncIO",
@@ -22,16 +25,43 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
 ]
 dependencies = [
     "aiohttp>=3.14.1",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.9"]
+dev = [
+    "build>=1.2",
+    "pytest>=8",
+    "ruff>=0.9",
+]
+
+[project.urls]
+Homepage = "https://github.com/dashboard-tw/tw-dashboard"
+Repository = "https://github.com/dashboard-tw/tw-dashboard"
+Issues = "https://github.com/dashboard-tw/tw-dashboard/issues"
+
+[tool.hatch.version]
+path = "src/tw_dashboard/__init__.py"
+
+[tool.hatch.build]
+exclude = [
+    "**/__pycache__",
+    "**/*.py[cod]",
+    "/.pytest_cache",
+    "/.ruff_cache",
+]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/README.md", "/LICENSE", "/pyproject.toml"]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tw_dashboard"]
@@ -39,6 +69,8 @@ packages = ["src/tw_dashboard"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "-ra --strict-config --strict-markers"
+filterwarnings = ["error"]
 
 [tool.ruff]
 target-version = "py310"

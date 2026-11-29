@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class Aed(DataObject):
-    __schema_name__ = 'Aed'
     address: str | None
     aed_id: str | None
     category: str | None
@@ -24,7 +23,6 @@ class Aed(DataObject):
 
 @dataclass(kw_only=True)
 class CancerIncidence(DataObject):
-    __schema_name__ = 'CancerIncidence'
     area: str | None
     asr: float | None
     cancer: str | None
@@ -35,7 +33,6 @@ class CancerIncidence(DataObject):
 
 @dataclass(kw_only=True)
 class DeathCause(DataObject):
-    __schema_name__ = 'DeathCause'
     cause: str | None
     county_code: str | None
     deaths: float | None
@@ -44,7 +41,6 @@ class DeathCause(DataObject):
 
 @dataclass(kw_only=True)
 class DengueDaily(DataObject):
-    __schema_name__ = 'DengueDaily'
     cases: int | None
     county_code: str | None
     imported: bool | None
@@ -54,7 +50,6 @@ class DengueDaily(DataObject):
 
 @dataclass(kw_only=True)
 class DrugClaim(DataObject):
-    __schema_name__ = 'DrugClaim'
     months: int | None
     name: str | None
     qty: float | None
@@ -63,7 +58,6 @@ class DrugClaim(DataObject):
 
 @dataclass(kw_only=True)
 class ErCrowding(DataObject):
-    __schema_name__ = 'ErCrowding'
     county_code: str | None
     hosp_id: str | None
     hosp_name: str | None
@@ -74,7 +68,6 @@ class ErCrowding(DataObject):
 
 @dataclass(kw_only=True)
 class HomeCare(DataObject):
-    __schema_name__ = 'HomeCare'
     county_code: str | None
     hosp_id: str | None
     hosp_name: str | None
@@ -85,7 +78,6 @@ class HomeCare(DataObject):
 
 @dataclass(kw_only=True)
 class ImagingDevice(DataObject):
-    __schema_name__ = 'ImagingDevice'
     age_years: int | None
     brand: str | None
     county_code: str | None
@@ -98,7 +90,6 @@ class ImagingDevice(DataObject):
 
 @dataclass(kw_only=True)
 class LtcFacility(DataObject):
-    __schema_name__ = 'LtcFacility'
     abc: str | None
     address: str | None
     beds: int | None
@@ -115,7 +106,6 @@ class LtcFacility(DataObject):
 
 @dataclass(kw_only=True)
 class MedicalFacility(DataObject):
-    __schema_name__ = 'MedicalFacility'
     address: str | None
     contract_end: date | None
     county_code: str | None
@@ -130,7 +120,6 @@ class MedicalFacility(DataObject):
 
 @dataclass(kw_only=True)
 class NhiIndicator(DataObject):
-    __schema_name__ = 'NhiIndicator'
     county_code: str | None
     hosp_id: str | None
     hosp_name: str | None
@@ -141,7 +130,6 @@ class NhiIndicator(DataObject):
 
 @dataclass(kw_only=True)
 class NhiVisit(DataObject):
-    __schema_name__ = 'NhiVisit'
     county_code: str | None
     disease: str | None
     total: int | None
@@ -154,7 +142,6 @@ class NhiVisit(DataObject):
 
 @dataclass(kw_only=True)
 class SelfPayItem(DataObject):
-    __schema_name__ = 'SelfPayItem'
     category: str | None
     county_code: str | None
     func_class: str | None

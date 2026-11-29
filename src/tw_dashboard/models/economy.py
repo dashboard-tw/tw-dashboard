@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class BuildingPermit(DataObject):
-    __schema_name__ = 'BuildingPermit'
     area: str | None
     cases: float | None
     floor_area: float | None
@@ -20,7 +19,6 @@ class BuildingPermit(DataObject):
 
 @dataclass(kw_only=True)
 class EconIndicator(DataObject):
-    __schema_name__ = 'EconIndicator'
     month: date | None
     series: str | None
     value: float | None
@@ -28,7 +26,6 @@ class EconIndicator(DataObject):
 
 @dataclass(kw_only=True)
 class ForeignResident(DataObject):
-    __schema_name__ = 'ForeignResident'
     county_code: str | None
     nationality: str | None
     residents: int | None
@@ -37,7 +34,6 @@ class ForeignResident(DataObject):
 
 @dataclass(kw_only=True)
 class IncomeTown(DataObject):
-    __schema_name__ = 'IncomeTown'
     county_code: str | None
     households: int | None
     income_k: int | None
@@ -49,7 +45,6 @@ class IncomeTown(DataObject):
 
 @dataclass(kw_only=True)
 class IndustryStat(DataObject):
-    __schema_name__ = 'IndustryStat'
     industry: str | None
     month: date | None
     value: float | None
@@ -57,7 +52,6 @@ class IndustryStat(DataObject):
 
 @dataclass(kw_only=True)
 class MarketDaily(DataObject):
-    __schema_name__ = 'MarketDaily'
     date: date | None
     series: str | None
     value: float | None
@@ -65,7 +59,6 @@ class MarketDaily(DataObject):
 
 @dataclass(kw_only=True)
 class OccInjury(DataObject):
-    __schema_name__ = 'OccInjury'
     company: str | None
     county_code: str | None
     date: date | None
@@ -76,7 +69,6 @@ class OccInjury(DataObject):
 
 @dataclass(kw_only=True)
 class ParentalLeave(DataObject):
-    __schema_name__ = 'ParentalLeave'
     female: float | None
     female_amount: float | None
     male: float | None
@@ -86,7 +78,6 @@ class ParentalLeave(DataObject):
 
 @dataclass(kw_only=True)
 class RealEstate(DataObject):
-    __schema_name__ = 'RealEstate'
     area_m2: float | None
     building_type: str | None
     county_code: str | None
@@ -105,7 +96,6 @@ class RealEstate(DataObject):
 
 @dataclass(kw_only=True)
 class TaxRevenue(DataObject):
-    __schema_name__ = 'TaxRevenue'
     amount: float | None
     month: date | None
     tax: str | None
@@ -113,7 +103,6 @@ class TaxRevenue(DataObject):
 
 @dataclass(kw_only=True)
 class Trade(DataObject):
-    __schema_name__ = 'Trade'
     exports: float | None
     imports: float | None
     month: date | None
@@ -121,7 +110,6 @@ class Trade(DataObject):
 
 @dataclass(kw_only=True)
 class UnempCounty(DataObject):
-    __schema_name__ = 'UnempCounty'
     area: str | None
     period: str | None
     rate: float | None
@@ -129,7 +117,6 @@ class UnempCounty(DataObject):
 
 @dataclass(kw_only=True)
 class VisitorArrival(DataObject):
-    __schema_name__ = 'VisitorArrival'
     country: str | None
     region: str | None
     visitors: float | None
@@ -138,7 +125,6 @@ class VisitorArrival(DataObject):
 
 @dataclass(kw_only=True)
 class WageMonth(DataObject):
-    __schema_name__ = 'WageMonth'
     industry: str | None
     month: date | None
     wage: float | None

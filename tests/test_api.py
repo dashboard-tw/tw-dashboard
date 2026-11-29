@@ -2,8 +2,12 @@ import ast
 import gzip
 import inspect
 import json
+import re
+from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
+import pytest
 import test_core
 from aiohttp import web
 
@@ -17,8 +21,34 @@ from tw_dashboard import (
     TextDocument,
     models,
 )
-from tw_dashboard.model import api_schema, convert, schema_properties
+from tw_dashboard.model import convert
 from tw_dashboard.utils import MISSING
+
+
+@lru_cache(maxsize=1)
+def api_schema():
+    return json.loads((Path(__file__).parent / "fixtures" / "api_contract.json").read_text(encoding="utf-8"))
+
+
+def schema_properties(schema):
+    if "$ref" in schema:
+        schema = api_schema()["schemas"][schema["$ref"].split("/")[-1]]
+    properties = {}
+    required = set(schema.get("required", []))
+    for part in schema.get("allOf", []):
+        inherited, needed = schema_properties(part)
+        properties.update(inherited)
+        required.update(needed)
+    properties.update(schema.get("properties", {}))
+    return properties, required
+
+
+def response_type(schema):
+    if "$ref" in schema:
+        return models.MODEL_REGISTRY[schema["$ref"].split("/")[-1]]
+    if schema.get("type") == "array":
+        return list[response_type(schema["items"])]
+    return DataObject
 
 
 def sample(schema, seen=()):
@@ -117,7 +147,7 @@ def test_all_success_schemas_convert_to_owned_objects():
             schema = response.get("content", {}).get("application/json", {}).get("schema")
             if schema is not None:
                 payload = sample(schema)
-                result = convert(payload, schema)
+                result = convert(payload, response_type(schema))
                 assert not isinstance(result, dict)
                 if isinstance(result, DataObject):
                     assert result.to_dict() == payload
@@ -140,6 +170,30 @@ def test_signatures_are_single_line():
         for node in ast.walk(ast.parse(text)):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 assert lines[node.lineno - 1].rstrip().endswith(":"), (path, node.name)
+
+
+def test_model_conversion_uses_python_types():
+    payload = {"from": "2026-11-28T12:00:00+08:00", "source": {"license": "open"}, "extra": {"nested": [1]}}
+    result = models.HistoryMeta.from_dict(payload)
+    assert isinstance(result.from_, datetime)
+    assert isinstance(result.source, models.Source)
+    assert result.source.license_ == "open"
+    assert result["from"] is result.from_
+    assert result.source["license"] == "open"
+    assert result.extra.nested == [1]
+    assert result.to_dict() == payload
+    assert result.next_cursor is MISSING
+    with pytest.raises(ValueError, match="missing required fields"):
+        models.Token.from_dict({"access_token": "token"})
+
+
+def test_package_has_no_runtime_schema():
+    import tw_dashboard.model as model_module
+
+    package = Path(model_module.__file__).parent
+    assert not list(package.rglob("*.json"))
+    assert not hasattr(model_module, "api_schema")
+    assert not hasattr(models.Token, "__schema_name__")
 
 
 class EndpointTests(test_core.HTTPTests):
@@ -354,7 +408,8 @@ class FullCoverageTests(test_core.unittest.IsolatedAsyncioTestCase):
                 assert isinstance(index, models.DownloadIndex)
                 op = next(op for op in api_schema()["operations"].values() if op["path"].startswith("/downloads/aqi_forecast/") and not op["path"].endswith("index.json"))
                 arguments = {p["name"]: "2026-10" for p in op.get("parameters", [])}
-                result = await client._call_operation(op["operationId"], arguments)
+                method = re.sub(r"(?<!^)(?=[A-Z])", "_", op["operationId"]).lower()
+                result = await getattr(client, method)(**arguments)
                 assert isinstance(result, Download)
                 assert gzip.decompress(result.content) == b"a,b\n1,2\n"
                 assert result.filename == "data.csv.gz"

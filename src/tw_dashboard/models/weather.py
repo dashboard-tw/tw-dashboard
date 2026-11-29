@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class Climate(DataObject):
-    __schema_name__ = 'Climate'
     date: date | None
     rain_mm: float | None
     station_id: str | None
@@ -19,7 +18,6 @@ class Climate(DataObject):
 
 @dataclass(kw_only=True)
 class ClimateSite(DataObject):
-    __schema_name__ = 'ClimateSite'
     end_year: int | None
     month: int | None
     rain_days: float | None
@@ -34,7 +32,6 @@ class ClimateSite(DataObject):
 
 @dataclass(kw_only=True)
 class CloudLayer(DataObject):
-    __schema_name__ = 'CloudLayer'
     east: float | None
     height: int | None
     north: float | None
@@ -47,7 +44,6 @@ class CloudLayer(DataObject):
 
 @dataclass(kw_only=True)
 class CountyForecast(DataObject):
-    __schema_name__ = 'CountyForecast'
     comfort: str | None
     county_code: str | None
     ends_at: datetime | None
@@ -61,12 +57,11 @@ class CountyForecast(DataObject):
 
 @dataclass(kw_only=True)
 class HealthWeather(DataObject):
-    __schema_name__ = 'HealthWeather'
+    pass
 
 
 @dataclass(kw_only=True)
 class HealthWeatherNow(DataObject):
-    __schema_name__ = 'HealthWeatherNow'
     ends_at: datetime | None
     geocode: str | None
     index_value: int | None
@@ -79,7 +74,6 @@ class HealthWeatherNow(DataObject):
 
 @dataclass(kw_only=True)
 class HealthWeatherSite(DataObject):
-    __schema_name__ = 'HealthWeatherSite'
     county_code: str | None
     geocode: str | None
     lat: float | None
@@ -89,7 +83,6 @@ class HealthWeatherSite(DataObject):
 
 @dataclass(kw_only=True)
 class MarineObs(DataObject):
-    __schema_name__ = 'MarineObs'
     air_temp_c: float | None
     observed_at: datetime | None
     pressure_hpa: float | None
@@ -106,7 +99,6 @@ class MarineObs(DataObject):
 
 @dataclass(kw_only=True)
 class MarineObsSite(DataObject):
-    __schema_name__ = 'MarineObsSite'
     area: str | None
     county_code: str | None
     lat: float | None
@@ -117,7 +109,6 @@ class MarineObsSite(DataObject):
 
 @dataclass(kw_only=True)
 class RadarImage(DataObject):
-    __schema_name__ = 'RadarImage'
     height: int | None
     observed_at: datetime | None
     url: str | None
@@ -126,7 +117,6 @@ class RadarImage(DataObject):
 
 @dataclass(kw_only=True)
 class RadarLayer(DataObject):
-    __schema_name__ = 'RadarLayer'
     east: float | None
     height: int | None
     north: float | None
@@ -139,7 +129,6 @@ class RadarLayer(DataObject):
 
 @dataclass(kw_only=True)
 class RainObs(DataObject):
-    __schema_name__ = 'RainObs'
     observed_at: datetime | None
     past10min_mm: float | None
     past12hr_mm: float | None
@@ -155,7 +144,6 @@ class RainObs(DataObject):
 
 @dataclass(kw_only=True)
 class RainObsSite(DataObject):
-    __schema_name__ = 'RainObsSite'
     altitude_m: float | None
     county_code: str | None
     lat: float | None
@@ -168,7 +156,6 @@ class RainObsSite(DataObject):
 
 @dataclass(kw_only=True)
 class SatelliteImage(DataObject):
-    __schema_name__ = 'SatelliteImage'
     height: int | None
     observed_at: datetime | None
     url: str | None
@@ -177,7 +164,6 @@ class SatelliteImage(DataObject):
 
 @dataclass(kw_only=True)
 class SunMoon(DataObject):
-    __schema_name__ = 'SunMoon'
     civil_dawn: str | None
     civil_dusk: str | None
     county_code: str | None
@@ -198,12 +184,11 @@ class SunMoon(DataObject):
 
 @dataclass(kw_only=True)
 class TideForecast(DataObject):
-    __schema_name__ = 'TideForecast'
+    pass
 
 
 @dataclass(kw_only=True)
 class TideForecastNow(DataObject):
-    __schema_name__ = 'TideForecastNow'
     at: datetime | None
     height_cm: int | None
     lunar_date: str | None
@@ -214,7 +199,6 @@ class TideForecastNow(DataObject):
 
 @dataclass(kw_only=True)
 class TideForecastSite(DataObject):
-    __schema_name__ = 'TideForecastSite'
     county_code: str | None
     lat: float | None
     lon: float | None
@@ -224,12 +208,11 @@ class TideForecastSite(DataObject):
 
 @dataclass(kw_only=True)
 class TownForecast(DataObject):
-    __schema_name__ = 'TownForecast'
+    pass
 
 
 @dataclass(kw_only=True)
 class TownForecastNow(DataObject):
-    __schema_name__ = 'TownForecastNow'
     apparent_c: int | None
     beaufort: int | None
     comfort: str | None
@@ -247,7 +230,6 @@ class TownForecastNow(DataObject):
 
 @dataclass(kw_only=True)
 class TownForecastSite(DataObject):
-    __schema_name__ = 'TownForecastSite'
     county_code: str | None
     geocode: str | None
     lat: float | None
@@ -257,12 +239,11 @@ class TownForecastSite(DataObject):
 
 @dataclass(kw_only=True)
 class TownForecastWeek(DataObject):
-    __schema_name__ = 'TownForecastWeek'
+    pass
 
 
 @dataclass(kw_only=True)
 class TownForecastWeekNow(DataObject):
-    __schema_name__ = 'TownForecastWeekNow'
     beaufort: int | None
     description: str | None
     ends_at: datetime | None
@@ -284,7 +265,6 @@ class TownForecastWeekNow(DataObject):
 
 @dataclass(kw_only=True)
 class TownForecastWeekSite(DataObject):
-    __schema_name__ = 'TownForecastWeekSite'
     county_code: str | None
     geocode: str | None
     lat: float | None
@@ -294,7 +274,6 @@ class TownForecastWeekSite(DataObject):
 
 @dataclass(kw_only=True)
 class UvObs(DataObject):
-    __schema_name__ = 'UvObs'
     observed_at: datetime | None
     site_id: int | None
     uvi: float | None
@@ -302,7 +281,6 @@ class UvObs(DataObject):
 
 @dataclass(kw_only=True)
 class UvObsSite(DataObject):
-    __schema_name__ = 'UvObsSite'
     agency: str | None
     county_code: str | None
     lat: float | None
@@ -313,7 +291,6 @@ class UvObsSite(DataObject):
 
 @dataclass(kw_only=True)
 class WeatherAdvisory(DataObject):
-    __schema_name__ = 'WeatherAdvisory'
     areas: str | None
     color: str | None
     description: str | None
@@ -329,7 +306,6 @@ class WeatherAdvisory(DataObject):
 
 @dataclass(kw_only=True)
 class WeatherObs(DataObject):
-    __schema_name__ = 'WeatherObs'
     gust_ms: float | None
     high_c: float | None
     humidity_pct: float | None
@@ -345,7 +321,6 @@ class WeatherObs(DataObject):
 
 @dataclass(kw_only=True)
 class WeatherObsSite(DataObject):
-    __schema_name__ = 'WeatherObsSite'
     altitude_m: float | None
     county_code: str | None
     kind: str | None
@@ -358,7 +333,6 @@ class WeatherObsSite(DataObject):
 
 @dataclass(kw_only=True)
 class WeatherWarning(DataObject):
-    __schema_name__ = 'WeatherWarning'
     county_code: str | None
     ends_at: datetime | None
     first_seen_at: datetime | None
@@ -370,7 +344,6 @@ class WeatherWarning(DataObject):
 
 @dataclass(kw_only=True)
 class WindLayer(DataObject):
-    __schema_name__ = 'WindLayer'
     east: float | None
     height: int | None
     north: float | None

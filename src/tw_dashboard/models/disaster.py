@@ -10,7 +10,6 @@ from ..model import DataObject
 
 @dataclass(kw_only=True)
 class DebrisAlert(DataObject):
-    __schema_name__ = 'DebrisAlert'
     alert_id: str | None
     alert_type: str | None
     county_code: str | None
@@ -25,7 +24,6 @@ class DebrisAlert(DataObject):
 
 @dataclass(kw_only=True)
 class DisasterAlert(DataObject):
-    __schema_name__ = 'DisasterAlert'
     alert_id: str | None
     color: str | None
     county_codes: str | None
@@ -48,7 +46,6 @@ class DisasterAlert(DataObject):
 
 @dataclass(kw_only=True)
 class Earthquake(DataObject):
-    __schema_name__ = 'Earthquake'
     content: str | None
     county_intensities: str | None
     depth_km: float | None
@@ -68,7 +65,6 @@ class Earthquake(DataObject):
 
 @dataclass(kw_only=True)
 class EarthquakeLocal(DataObject):
-    __schema_name__ = 'EarthquakeLocal'
     content: str | None
     county_intensities: str | None
     depth_km: float | None
@@ -88,7 +84,6 @@ class EarthquakeLocal(DataObject):
 
 @dataclass(kw_only=True)
 class FireIncident(DataObject):
-    __schema_name__ = 'FireIncident'
     arrived_at: datetime | None
     case_id: str | None
     cause: str | None
@@ -101,7 +96,6 @@ class FireIncident(DataObject):
 
 @dataclass(kw_only=True)
 class FloodSensor(DataObject):
-    __schema_name__ = 'FloodSensor'
     depth_cm: float | None
     observed_at: datetime | None
     station_code: str | None
@@ -109,7 +103,6 @@ class FloodSensor(DataObject):
 
 @dataclass(kw_only=True)
 class FloodSensorSite(DataObject):
-    __schema_name__ = 'FloodSensorSite'
     authority: str | None
     county_code: str | None
     lat: float | None
@@ -120,7 +113,6 @@ class FloodSensorSite(DataObject):
 
 @dataclass(kw_only=True)
 class Tsunami(DataObject):
-    __schema_name__ = 'Tsunami'
     content: str | None
     depth_km: float | None
     issued_at: datetime | None
@@ -140,7 +132,6 @@ class Tsunami(DataObject):
 
 @dataclass(kw_only=True)
 class TyphoonTrack(DataObject):
-    __schema_name__ = 'TyphoonTrack'
     forecast_hour: int | None
     issued_at: datetime | None
     kind: str | None
@@ -164,7 +155,6 @@ class TyphoonTrack(DataObject):
 
 @dataclass(kw_only=True)
 class TyphoonWarning(DataObject):
-    __schema_name__ = 'TyphoonWarning'
     alert: str | None
     areas: str | None
     effective_at: datetime | None
@@ -179,7 +169,6 @@ class TyphoonWarning(DataObject):
 
 @dataclass(kw_only=True)
 class WorkClosure(DataObject):
-    __schema_name__ = 'WorkClosure'
     announced_at: datetime | None
     county_code: str | None
     day: date | None
