@@ -36,6 +36,7 @@ dev = [
     "build>=1.2",
     "pytest>=8",
     "ruff>=0.9",
+    "twine>=6.1",
 ]
 
 [project.urls]
@@ -58,6 +59,7 @@ exclude = [
 include = [
     "/src",
     "/tests",
+    "/docs",
     "/README.md",
     "/LICENSE",
     "/pyproject.toml",
