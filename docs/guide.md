@@ -1,0 +1,208 @@
+# 使用說明
+
+這份說明 `tw-dashboard` 的基本用法。所有 API 方法的完整清單請看 [API 方法參考](api-reference.md)。
+
+- [安裝](#安裝)
+- [開啟與關閉連線](#開啟與關閉連線)
+- [驗證](#驗證)
+- [呼叫 API](#呼叫-api)
+- [回傳的資料](#回傳的資料)
+- [歷史資料與分頁](#歷史資料與分頁)
+- [CSV 與月份下載檔](#csv-與月份下載檔)
+- [錯誤處理](#錯誤處理)
+
+## 安裝
+
+```bash
+pip install tw-dashboard
+```
+
+需要 Python 3.10 以上。唯一的相依套件是 `aiohttp`。
+
+## 開啟與關閉連線
+
+`Client` 是非同步的，用之前要先開啟連線，用完要關閉。有兩種寫法，效果一樣。
+
+**寫法一：`async with`（建議）** —— 離開區塊時會自動關閉，就算中間出錯也一樣。
+
+```python
+import asyncio
+
+from tw_dashboard import Client
+
+
+async def main() -> None:
+    async with Client(token="你的 token") as client:
+        stations = await client.latest_aqi_obs(county="臺北市")
+        print(len(stations))
+
+
+asyncio.run(main())
+```
+
+**寫法二：`start()` / `stop()`** —— 適合連線要跟著整個程式活著的情況，例如 Discord bot 在 `setup_hook` 開、在關機時關。
+
+```python
+client = Client(token="你的 token")
+await client.start()
+try:
+    stations = await client.latest_aqi_obs(county="臺北市")
+finally:
+    await client.stop()
+```
+
+- `start()` 回傳 client 本身，所以也可以寫 `client = await Client(token=...).start()`。
+- 已經開啟又再呼叫 `start()` 會丟出 `SessionExists`。
+- `stop()` 等同 `close()`，重複呼叫不會出錯；關閉後可以再 `start()`。
+- `client.closed` 可以查目前是否已關閉。
+- 沒開啟就呼叫 API 會丟出 `SessionClosed`。
+
+`Client` 的建構參數：
+
+| 參數 | 預設值 | 說明 |
+|---|---|---|
+| `timeout` | `300` | 每個請求的逾時秒數 |
+| `token` | `None` | 已經有的 Bearer token，會放在 `Authorization` 標頭 |
+| `base_url` | `"https://dashboard.tw/api/v1"` | API 位址，測試或自架時才需要改 |
+
+## 驗證
+
+有兩種方式擇一：
+
+1. **直接給 token**：`Client(token="...")`。
+2. **用 client credentials 換 token**：
+
+   ```python
+   async with Client() as client:
+       token = await client.authenticate(client_id, client_secret)
+       print(token.expires_in)
+       ...
+       # token 過期時，用剛才的帳密重新換一次
+       await client.refresh_token()
+   ```
+
+   `authenticate()` 成功後會自動把 token 套用到之後的請求，並把帳密暫存在這個 client 物件裡，供 `refresh_token()` 使用。
+
+不要把 `client_id`、`client_secret` 或 token 寫死在程式碼裡，建議放在環境變數或 `.env`（參考 [examples/](../examples/)）。
+
+## 呼叫 API
+
+每個資料集都有一組固定命名的方法，例如空氣品質觀測 `aqi_obs`：
+
+```python
+info = await client.describe_aqi_obs()                         # 資料集說明
+now = await client.latest_aqi_obs(county="臺北市")               # 最新資料
+sites = await client.sites_aqi_obs()                           # 測站清單
+past = await client.history_aqi_obs(county="臺北市", from_="2026-11-01", to="2026-11-02")
+```
+
+- 所有參數都要用關鍵字傳入。
+- 查詢參數 `from` 是 Python 保留字，所以寫成 `from_`。
+- 縣市參數可以用代碼（`63000`）、中文（`臺北市`）或英文（`Taipei`）。
+- 不知道有哪些資料集時，可以呼叫 `await client.list_datasets()`。
+
+## 回傳的資料
+
+預設只回傳資料本體，型別是 `tw_dashboard.models` 裡的資料類別（例如 `list[models.AqiObs]`），可以用屬性或 `[]` 取值：
+
+```python
+for row in now:
+    print(row.site_id, row.aqi, row.status)
+    print(row["aqi"])          # 同上
+    print(row.to_dict())       # 轉成 dict
+```
+
+API 之後新增、但套件還沒定義的欄位，會放在 `row.additional_properties`，也一樣可以用屬性取值。
+
+需要 HTTP 狀態碼、標頭或 `meta` 時，加上 `detailed=True`，會回傳 `APIResponse`：
+
+```python
+response = await client.latest_aqi_obs(detailed=True)
+response.status    # 200
+response.headers   # dict
+response.data      # 跟不加 detailed 時一樣的資料
+response.meta      # 例如 models.TableMeta：dataset、source、last_observed_at …
+response.content   # 原始 bytes
+```
+
+### 快取（ETag）
+
+資料集方法都接受 `if_none_match`。把上次回應的 `ETag` 帶回去，資料沒變時伺服器會回 `304`，此時 `data` 是 `None`：
+
+```python
+first = await client.latest_aqi_obs(detailed=True)
+etag = first.headers.get("ETag")
+again = await client.latest_aqi_obs(if_none_match=etag, detailed=True)
+if again.status == 304:
+    print("資料沒有更新")
+```
+
+### 傳給 aiohttp 的額外參數
+
+方法最後的 `**request_options` 會原封不動交給 `aiohttp`，例如單一請求改用較短的逾時：
+
+```python
+import aiohttp
+
+await client.latest_aqi_obs(timeout=aiohttp.ClientTimeout(total=10))
+```
+
+## 歷史資料與分頁
+
+`history_*` 方法一次只回傳一頁，下一頁的位置在 `meta.next_cursor`：
+
+```python
+rows = []
+cursor = None
+while True:
+    kwargs = {"cursor": cursor} if cursor else {}
+    page = await client.history_aqi_obs(county="臺北市", from_="2026-11-01", to="2026-11-30", detailed=True, **kwargs)
+    rows.extend(page.data)
+    cursor = getattr(page.meta, "next_cursor", None)
+    if not isinstance(cursor, str):
+        break
+```
+
+## CSV 與月份下載檔
+
+大部分 `latest_*` / `history_*` 方法都有 `format` 參數。設成 `"csv"` 時回傳 `CSVDocument`：
+
+```python
+doc = await client.latest_aqi_obs(format="csv")
+doc.content   # 原始 CSV 文字
+doc.rows      # 每一列轉成的 DataObject
+```
+
+部分資料集提供整個月份的原始檔：
+
+```python
+index = await client.download_index_aqi_obs()          # 可下載的月份
+file = await client.download_aqi_obs(month="2026-10")  # 回傳 Download
+
+file.filename      # 伺服器提供的檔名（可能是 None）
+file.media_type
+with open(file.filename or "data.csv.gz", "wb") as f:
+    f.write(file.content)   # 保持 gzip 壓縮，不會自動解壓
+```
+
+## 錯誤處理
+
+所有例外都繼承自 `TWDashboardException`：
+
+| 例外 | 什麼時候發生 |
+|---|---|
+| `APIError` | API 回傳 4xx / 5xx。`e.status` 是狀態碼，`e.data` 是錯誤內容（`models.Error`，驗證端點則是 `models.OAuthError`），`e.response` 是完整的 `APIResponse` |
+| `SessionClosed` | 還沒 `start()`（或不在 `async with` 裡）就呼叫 API |
+| `SessionExists` | 連線已經開啟又再 `start()` |
+| `ValueError` | 缺少必填參數，或參數不合法 |
+
+網路層的錯誤（逾時、連不上）會直接丟出 `aiohttp` / `asyncio` 的例外。
+
+```python
+from tw_dashboard import APIError
+
+try:
+    await client.latest_aqi_obs(county="臺北市")
+except APIError as e:
+    print(e.status, e.data)
+```
