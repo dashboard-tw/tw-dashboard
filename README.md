@@ -1,47 +1,91 @@
 # tw-dashboard
 
-以 aiohttp 實作的非同步 dashboard.tw API 套件，支援專案 OpenAPI 文件中的 400+ 操作。
+[dashboard.tw](https://dashboard.tw) API 的非同步 Python 套件，以 `aiohttp` 實作，完整型別標註，涵蓋 OpenAPI 文件中 110 個資料集、400+ 個 API 操作。
 
-有部分如models由AI協助編寫加快開發進度。
+有部分如 models 由 AI 協助編寫加快開發進度。
 
-## 本地安裝(開發)
+## 安裝
 
 ```bash
-python -m pip install -e .
+pip install tw-dashboard
 ```
 
-## 快速範例
+需要 Python 3.10 以上。
+
+## 快速開始
 
 ```python
 import asyncio
 import os
 
-from tw_dashboard import Client, models
+from tw_dashboard import Client
 
 
-async def main():
+async def main() -> None:
     async with Client(token=os.environ["DASHBOARD_TOKEN"]) as client:
-        result = await client.latest_weather_obs()
-        for observation in result:
-            assert isinstance(observation, models.WeatherObs)
-            print(observation.station_id, observation.temp_c)
-        print([observation.to_dict() for observation in result])
-
-        response = await client.latest_weather_obs(detailed=True)
-        print(response.status, response.headers, response.data, response.meta)
+        stations = await client.latest_aqi_obs(county="臺北市")
+        for station in stations:
+            print(station.site_id, station.aqi, station.status)
 
 
 asyncio.run(main())
 ```
 
-## 套件範例
+不想用 `async with` 的話，也可以自己開關連線：
 
-目前尚未開發完成，請耐心等待。
+```python
+client = Client(token=os.environ["DASHBOARD_TOKEN"])
+await client.start()
+try:
+    weather = await client.latest_weather_obs()
+finally:
+    await client.stop()
+```
 
-## 單元測試
+用 client credentials 換 token：
 
-請見單元測試 [測試說明](/tests/測試說明.md) 。
+```python
+async with Client() as client:
+    await client.authenticate(client_id, client_secret)
+    aeds = await client.latest_aed()
+```
+
+## 方法命名
+
+每個資料集都有一組固定命名的方法，把 `<資料集>` 換成資料集代號即可（例如 `aqi_obs`、`weather_obs`、`power_gen`）：
+
+| 方法 | 用途 |
+|---|---|
+| `describe_<資料集>()` | 資料集說明 |
+| `latest_<資料集>()` | 最新資料 |
+| `history_<資料集>(from_=…, to=…, cursor=…)` | 歷史資料（分頁） |
+| `sites_<資料集>()` | 測站／地點清單 |
+| `download_<資料集>(month="YYYY-MM")` | 整月原始檔 |
+
+每個方法都可以加 `detailed=True` 取得狀態碼、標頭與 `meta`。
+
+## 文件
+
+- [使用說明](https://github.com/dashboard-tw/tw-dashboard/blob/main/docs/guide.md)：連線、驗證、回傳資料、分頁、CSV、下載、錯誤處理
+- [API 方法參考](https://github.com/dashboard-tw/tw-dashboard/blob/main/docs/api-reference.md)：所有方法、參數與回傳型別（依資料集分類）
+- [範例程式](https://github.com/dashboard-tw/tw-dashboard/tree/main/examples)
+
+## 開發
+
+```bash
+python -m pip install -e ".[dev]"
+ruff check .
+pytest
+```
+
+修改 `src/tw_dashboard/api.py` 後，請重新產生 API 方法參考（測試會檢查它是否為最新）：
+
+```bash
+python scripts/gen_api_docs.py
+```
+
+測試說明請見 [tests/測試說明.md](https://github.com/dashboard-tw/tw-dashboard/blob/main/tests/測試說明.md)。
 
 ## 授權
 
-本套件使用 [MIT License](/LICENSE)。API 回傳資料仍依各資料來源的授權條款使用；本套件授權不取代來源資料的授權。
+本套件使用 [MIT License](https://github.com/dashboard-tw/tw-dashboard/blob/main/LICENSE)。API 回傳資料仍依各資料來源的授權條款使用；本套件授權不取代來源資料的授權。

@@ -141,6 +141,22 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
                 raise RuntimeError("caller failed")
         self.assertTrue(client.closed)
 
+    async def test_start_stop(self):
+        client = Client(base_url=self.base_url)
+        self.assertTrue(client.closed)
+        self.assertIs(await client.start(), client)
+        self.assertFalse(client.closed)
+        with self.assertRaises(SessionExists):
+            await client.start()
+        self.assertIsNone(await client._request("HEAD", "echo"))
+        await client.stop()
+        self.assertTrue(client.closed)
+        await client.stop()
+        await client.start()
+        self.assertFalse(client.closed)
+        await client.stop()
+        self.assertTrue(client.closed)
+
     async def test_errors_and_empty_bodies(self):
         async with Requester(base_url=self.base_url) as requester:
             for path in ("empty", "empty200"):

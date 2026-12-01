@@ -36,6 +36,15 @@ class Client(APIMethods):
     def _init(self) -> None:
         self._requester.init()
 
+    async def start(self) -> "Client":
+        """Open the session"""
+        self._init()
+        return self
+
+    async def stop(self) -> None:
+        """Close the session"""
+        await self.close()
+
     async def close(self) -> None:
         await self._requester.close()
 

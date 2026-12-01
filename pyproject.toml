@@ -42,6 +42,7 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/dashboard-tw/tw-dashboard"
 Repository = "https://github.com/dashboard-tw/tw-dashboard"
+Documentation = "https://github.com/dashboard-tw/tw-dashboard/blob/main/docs/guide.md"
 Issues = "https://github.com/dashboard-tw/tw-dashboard/issues"
 
 [tool.hatch.version]
@@ -60,6 +61,7 @@ include = [
     "/src",
     "/tests",
     "/docs",
+    "/scripts",
     "/README.md",
     "/LICENSE",
     "/pyproject.toml",
