@@ -28,12 +28,14 @@ pip install tw-dashboard
 
 ```python
 import asyncio
+import os
 
 from tw_dashboard import Client
 
 
 async def main() -> None:
-    async with Client(token="你的 token") as client:
+    async with Client() as client:
+        await client.authenticate(os.environ["CLIENT_ID"], os.environ["CLIENT_SECRET"])
         stations = await client.latest_aqi_obs(county="臺北市")
         print(len(stations))
 
@@ -44,15 +46,20 @@ asyncio.run(main())
 **寫法二：`start()` / `stop()`** —— 適合連線要跟著整個程式活著的情況，例如 Discord bot 在 `setup_hook` 開、在關機時關。
 
 ```python
-client = Client(token="你的 token")
+import os
+
+from tw_dashboard import Client
+
+client = Client()
 await client.start()
 try:
+    await client.authenticate(os.environ["CLIENT_ID"], os.environ["CLIENT_SECRET"])
     stations = await client.latest_aqi_obs(county="臺北市")
 finally:
     await client.stop()
 ```
 
-- `start()` 回傳 client 本身，所以也可以寫 `client = await Client(token=...).start()`。
+- `start()` 回傳 client 本身，所以也可以寫 `client = await Client().start()`。
 - 已經開啟又再呼叫 `start()` 會沿用現有連線，不會建立新的 session。
 - `stop()` 等同 `close()`，重複呼叫不會出錯；關閉後可以再 `start()`。
 - `client.closed` 可以查目前是否已關閉。
@@ -63,26 +70,30 @@ finally:
 | 參數 | 預設值 | 說明 |
 |---|---|---|
 | `timeout` | `300` | 每個請求的逾時秒數 |
-| `token` | `None` | 已經有的 Bearer token，會放在 `Authorization` 標頭 |
-| `base_url` | `"https://dashboard.tw/api/v1"` | API 位址，測試或自架時才需要改 |
 
 ## 驗證
 
-有兩種方式擇一：
+使用 client credentials 換取 token：
 
-1. **直接給 token**：`Client(token="...")`。
-2. **用 client credentials 換 token**：
+```python
+import os
 
-   ```python
-   async with Client() as client:
-       token = await client.authenticate(client_id, client_secret)
-       print(token.expires_in)
-       ...
-       # token 過期時，用剛才的帳密重新換一次
-       await client.refresh_token()
-   ```
+from tw_dashboard import Client
 
-   `authenticate()` 成功後會自動把 token 套用到之後的請求，並把帳密暫存在這個 client 物件裡，供 `refresh_token()` 使用。
+async with Client() as client:
+    token = await client.authenticate(
+        client_id=os.environ["CLIENT_ID"],
+        client_secret=os.environ["CLIENT_SECRET"],
+    )
+    print(token.expires_in)
+    stations = await client.latest_aqi_obs(county="臺北市")
+    # token 過期時，用剛才的帳密重新換一次
+    await client.refresh_token()
+```
+
+`authenticate()` 成功後會自動把 token 套用到之後的請求，並把帳密暫存在這個 client 物件裡，供 `refresh_token()` 使用。兩個方法都接受 `timeout`（預設 30 秒）。尚未成功驗證就呼叫 `refresh_token()`，會丟出 `RuntimeError`。
+
+關閉 client 時會清除快取的帳密與 token 資料；重新開啟後，應再次呼叫 `authenticate()`，才能使用 `refresh_token()`。
 
 不要把 `client_id`、`client_secret` 或 token 寫死在程式碼裡，建議放在環境變數或 `.env`（參考 [examples/](../examples/)）。
 
@@ -114,7 +125,8 @@ from tw_dashboard import Client, County
 
 
 async def main() -> None:
-    async with Client(token=os.environ["DASHBOARD_TOKEN"]) as client:
+    async with Client() as client:
+        await client.authenticate(os.environ["CLIENT_ID"], os.environ["CLIENT_SECRET"])
         stations = await client.latest_aqi_obs(county=County.TAIPEI_CITY)
         print(len(stations))
 
@@ -246,14 +258,15 @@ with open(file.filename or "data.csv.gz", "wb") as f:
 
 ## 錯誤處理
 
-所有例外都繼承自 `TWDashboardException`：
+SDK 自訂例外繼承自 `TWDashboardException`；參數驗證也可能丟出 Python 內建的 `ValueError` 或 `RuntimeError`：
 
 | 例外 | 什麼時候發生 |
 |---|---|
 | `APIError` | API 回傳 4xx / 5xx。`e.status` 是狀態碼，`e.data` 是錯誤內容（`models.Error`，驗證端點則是 `models.OAuthError`），`e.response` 是完整的 `APIResponse` |
 | `SessionClosed` | 還沒 `start()`（或不在 `async with` 裡）就呼叫 API |
-| `SessionExists` | 連線已經開啟又再 `start()` |
+| `SessionExists` | 直接使用底層 `Requester`，在連線已開啟時再次呼叫 `init()`；重複呼叫 `Client.start()` 不會丟出此例外 |
 | `ValueError` | 缺少必填參數，或參數不合法 |
+| `RuntimeError` | 尚未成功呼叫 `authenticate()`，或關閉後清除了驗證快取，就呼叫 `refresh_token()` |
 
 網路層的錯誤（逾時、連不上）會直接丟出 `aiohttp` / `asyncio` 的例外。
 

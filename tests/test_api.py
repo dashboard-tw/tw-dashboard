@@ -226,7 +226,7 @@ class EndpointTests(test_core.HTTPTests):
         return await super().handle(request)
 
     async def test_typed_endpoint_and_metadata(self):
-        async with Client(base_url=self.base_url) as client:
+        async with Client() as client:
             result = await client.latest_weather_obs(detailed=True)
             assert isinstance(result, APIResponse)
             assert result.status == 200
@@ -244,7 +244,7 @@ class EndpointTests(test_core.HTTPTests):
             assert unchanged.status == 304 and unchanged.data is None
 
     async def test_token_html_and_errors(self):
-        async with Client(base_url=self.base_url) as client:
+        async with Client() as client:
             token = await client.get_token(body={"grant_type": "client_credentials", "client_id": "id", "client_secret": "secret"})
             assert isinstance(token, models.Token)
             assert token.access_token == "access"
@@ -260,7 +260,8 @@ class EndpointTests(test_core.HTTPTests):
                 raise AssertionError("Expected APIError")
 
     async def test_authenticate_applies_form_token_and_preserves_it_on_failure(self):
-        async with Client(base_url=self.base_url, token="old") as client:
+        async with Client() as client:
+            client._requester.set_token("old")
             token = await client.authenticate("id +&", "secret +&")
             assert isinstance(token, models.Token)
             assert self.payloads["token"] == ("POST", "application/x-www-form-urlencoded", {"grant_type": "client_credentials", "client_id": "id +&", "client_secret": "secret +&"})
@@ -276,7 +277,7 @@ class EndpointTests(test_core.HTTPTests):
     async def test_authenticate_timeout(self):
         from unittest.mock import AsyncMock, patch
 
-        async with Client(base_url=self.base_url) as client:
+        async with Client() as client:
             token = models.Token(access_token="access", token_type="Bearer", expires_in=86400)
             with patch.object(client, "get_token", new_callable=AsyncMock, return_value=token) as get_token:
                 await client.authenticate("id", "secret")
@@ -289,7 +290,7 @@ class EndpointTests(test_core.HTTPTests):
     async def test_refresh_uses_cached_credentials_and_replaces_token(self):
         from unittest.mock import AsyncMock, patch
 
-        async with Client(base_url=self.base_url) as client:
+        async with Client() as client:
             first = await client.authenticate("cached id", "cached secret")
             assert client._cache.get("auth.token") is first
             credentials = client._cache.get("auth.credentials")
@@ -307,11 +308,12 @@ class EndpointTests(test_core.HTTPTests):
             assert self.payloads["token"][2]["client_secret"] == "cached secret"
 
     async def test_refresh_requires_credentials_and_cache_is_isolated(self):
-        async with Client(base_url=self.base_url) as client:
+        async with Client() as client:
             with self.assertRaises(RuntimeError):
                 await client.refresh_token()
             await client.authenticate("id", "secret")
-            other = Client(base_url=self.base_url, token="manual")
+            other = Client()
+            other._requester.set_token("manual")
             with self.assertRaises(RuntimeError):
                 await other.refresh_token()
             assert other._cache.get("auth.token") is None
@@ -322,7 +324,7 @@ class EndpointTests(test_core.HTTPTests):
     async def test_failed_refresh_preserves_cached_auth(self):
         from unittest.mock import AsyncMock, patch
 
-        async with Client(base_url=self.base_url) as client:
+        async with Client() as client:
             token = await client.authenticate("id", "secret")
             credentials = client._cache.get("auth.credentials")
             with patch.object(client, "get_token", new_callable=AsyncMock, side_effect=TimeoutError):
@@ -335,7 +337,7 @@ class EndpointTests(test_core.HTTPTests):
             assert (await client._get("echo")).auth == "Bearer access"
 
     async def test_csv_rows_are_objects(self):
-        async with Client(base_url=self.base_url) as client:
+        async with Client() as client:
             result = await client.latest_weather_obs(format="csv")
             assert isinstance(result, CSVDocument)
             assert isinstance(result.rows[0], DataObject)
@@ -351,7 +353,9 @@ class FullCoverageTests(test_core.unittest.IsolatedAsyncioTestCase):
 
         from tw_dashboard.model import attribute_name
 
-        async with Client(base_url="https://example.test/api/v1", token="secret") as client:
+        async with Client() as client:
+            client._requester.set_token("secret")
+            client._requester._api = "https://example.test/api/v1"
             for name, op in api_schema()["operations"].items():
                 with self.subTest(operation=name):
                     status = next(status for status in op["responses"] if status.startswith("2"))
@@ -403,7 +407,9 @@ class FullCoverageTests(test_core.unittest.IsolatedAsyncioTestCase):
         await site.start()
         port = site._server.sockets[0].getsockname()[1]
         try:
-            async with Client(base_url=f"http://127.0.0.1:{port}/api/v1", token="secret") as client:
+            async with Client() as client:
+                client._requester.set_token("secret")
+                client._requester._api = f"http://127.0.0.1:{port}/api/v1"
                 index = await client.download_index_aqi_forecast()
                 assert isinstance(index, models.DownloadIndex)
                 op = next(op for op in api_schema()["operations"].values() if op["path"].startswith("/downloads/aqi_forecast/") and not op["path"].endswith("index.json"))

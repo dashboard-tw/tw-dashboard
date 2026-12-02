@@ -10,7 +10,8 @@ from .exceptions import MethodNotFound, ResponseClosed, SessionClosed, SessionEx
 class Requester:
     """Async HTTP requester"""
 
-    def __init__(self, timeout: int | float = 300, *, base_url: str = "https://dashboard.tw/api/v1", token: str | None = None) -> None:
+    def __init__(self, timeout: int | float = 300) -> None:
+        base_url = "https://dashboard.tw/api/v1"
         url = urlsplit(base_url)
         if url.scheme not in {"http", "https"} or not url.netloc:
             raise ValueError("base_url must be an absolute HTTP(S) URL.")
@@ -21,7 +22,7 @@ class Requester:
         self._timeout = aiohttp.ClientTimeout(total=timeout)
         self._session: aiohttp.ClientSession | None = None
         self._api = base_url.rstrip("/")
-        self._token = token
+        self._token = ""
 
     @property
     def closed(self) -> bool:

@@ -25,8 +25,8 @@ from .utils import MISSING
 class Client(APIMethods):
     """Async API client"""
 
-    def __init__(self, timeout: int | float = 300, *, base_url: str = "https://dashboard.tw/api/v1", token: str | None = None) -> None:
-        self._requester = Requester(timeout, base_url=base_url, token=token)
+    def __init__(self, timeout: int | float = 300) -> None:
+        self._requester = Requester(timeout)
         self._cache = CacheManager()
 
     @property

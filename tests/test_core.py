@@ -2,6 +2,7 @@ import asyncio
 import copy
 import json
 import unittest
+from unittest.mock import patch
 
 import aiohttp
 from aiohttp import web
@@ -50,15 +51,7 @@ class CacheTests(unittest.TestCase):
         self.assertIs(copy.deepcopy(MISSING), MISSING)
 
     def test_configuration(self):
-        for url in (
-            "relative",
-            "ftp://example.com",
-            "https://user:pass@example.com",
-            "https://example.com?q=1",
-            "https://example.com#fragment",
-        ):
-            with self.subTest(url=url), self.assertRaises(ValueError):
-                Requester(base_url=url)
+        self.assertEqual(Requester()._api, "https://dashboard.tw/api/v1")
         for timeout in (0, -1):
             with self.assertRaises(ValueError):
                 Requester(timeout)
@@ -77,6 +70,15 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         await self.site.start()
         port = self.site._server.sockets[0].getsockname()[1]
         self.base_url = f"http://127.0.0.1:{port}/api/v1/"
+        original_init = Requester.__init__
+
+        def init_requester(requester, *args, **kwargs):
+            original_init(requester, *args, **kwargs)
+            requester._api = self.base_url.rstrip("/")
+
+        patcher = patch.object(Requester, "__init__", init_requester)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     async def asyncTearDown(self):
         await self.runner.cleanup()
@@ -106,7 +108,8 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_methods_and_parameters(self):
-        async with Client(base_url=self.base_url, token="secret") as client:
+        async with Client() as client:
+            client._requester.set_token("secret")
             for method in ("get", "post", "put", "patch", "delete"):
                 data = await getattr(client, "_" + method)(
                     "/echo", params={"page": "2"}, json={"value": 1}
@@ -123,7 +126,7 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(client.closed)
 
     async def test_lifecycle(self):
-        requester = Requester(base_url=self.base_url)
+        requester = Requester()
         self.assertTrue(requester.closed)
         with self.assertRaises(SessionClosed):
             await requester.request("GET")
@@ -135,14 +138,14 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         await requester.close()
         async with requester:
             self.assertEqual((await requester.request("GET", "echo"))[0], 200)
-        client = Client(base_url=self.base_url)
+        client = Client()
         with self.assertRaises(RuntimeError):
             async with client:
                 raise RuntimeError("caller failed")
         self.assertTrue(client.closed)
 
     async def test_start_stop(self):
-        client = Client(base_url=self.base_url)
+        client = Client()
         self.addAsyncCleanup(client.close)
         self.assertTrue(client.closed)
         self.assertIs(await client.start(), client)
@@ -167,7 +170,7 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(client.closed)
 
     async def test_errors_and_empty_bodies(self):
-        async with Requester(base_url=self.base_url) as requester:
+        async with Requester() as requester:
             for path in ("empty", "empty200"):
                 self.assertIsNone((await requester.request("GET", path))[1])
             with self.assertRaises(aiohttp.ClientResponseError) as caught:
@@ -185,7 +188,7 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await requester.request("GET", "echo"))[0], 200)
 
     async def test_timeout(self):
-        async with Requester(0.01, base_url=self.base_url) as requester:
+        async with Requester(0.01) as requester:
             self.assertEqual(requester._session.timeout.total, 0.01)
             with self.assertRaises(asyncio.TimeoutError):
                 await requester.request("GET", "slow")
