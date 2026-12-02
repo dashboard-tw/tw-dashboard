@@ -6,6 +6,7 @@
 - [開啟與關閉連線](#開啟與關閉連線)
 - [驗證](#驗證)
 - [呼叫 API](#呼叫-api)
+- [縣市列舉](#縣市列舉)
 - [回傳的資料](#回傳的資料)
 - [歷史資料與分頁](#歷史資料與分頁)
 - [CSV 與月份下載檔](#csv-與月份下載檔)
@@ -52,7 +53,7 @@ finally:
 ```
 
 - `start()` 回傳 client 本身，所以也可以寫 `client = await Client(token=...).start()`。
-- 已經開啟又再呼叫 `start()` 會丟出 `SessionExists`。
+- 已經開啟又再呼叫 `start()` 會沿用現有連線，不會建立新的 session。
 - `stop()` 等同 `close()`，重複呼叫不會出錯；關閉後可以再 `start()`。
 - `client.closed` 可以查目前是否已關閉。
 - 沒開啟就呼叫 API 會丟出 `SessionClosed`。
@@ -100,6 +101,64 @@ past = await client.history_aqi_obs(county="臺北市", from_="2026-11-01", to="
 - 查詢參數 `from` 是 Python 保留字，所以寫成 `from_`。
 - 縣市參數可以用代碼（`63000`）、中文（`臺北市`）或英文（`Taipei`）。
 - 不知道有哪些資料集時，可以呼叫 `await client.list_datasets()`。
+
+## 縣市列舉
+
+`County` 提供臺灣 22 縣市的列舉，可直接傳給支援 `county` 的 API 方法，避免手動輸入縣市名稱。相容 Python 3.10 以上，不需安裝額外套件。
+
+```python
+import asyncio
+import os
+
+from tw_dashboard import Client, County
+
+
+async def main() -> None:
+    async with Client(token=os.environ["DASHBOARD_TOKEN"]) as client:
+        stations = await client.latest_aqi_obs(county=County.TAIPEI_CITY)
+        print(len(stations))
+
+
+asyncio.run(main())
+```
+
+也可以從 `tw_dashboard.enums` 匯入 `County`。每個成員都是字串型別，值為繁體中文縣市名稱：
+
+```python
+County.TAIPEI_CITY.value       # "臺北市"
+str(County.TAIPEI_CITY)        # "臺北市"
+County("臺北市")               # County.TAIPEI_CITY
+list(County)                  # 全部 22 縣市
+```
+
+| 成員 | 值 |
+|---|---|
+| `County.TAIPEI_CITY` | 臺北市 |
+| `County.NEW_TAIPEI_CITY` | 新北市 |
+| `County.TAOYUAN_CITY` | 桃園市 |
+| `County.TAICHUNG_CITY` | 臺中市 |
+| `County.TAINAN_CITY` | 臺南市 |
+| `County.KAOHSIUNG_CITY` | 高雄市 |
+| `County.KEELUNG_CITY` | 基隆市 |
+| `County.HSINCHU_CITY` | 新竹市 |
+| `County.CHIAYI_CITY` | 嘉義市 |
+| `County.YILAN_COUNTY` | 宜蘭縣 |
+| `County.HSINCHU_COUNTY` | 新竹縣 |
+| `County.MIAOLI_COUNTY` | 苗栗縣 |
+| `County.CHANGHUA_COUNTY` | 彰化縣 |
+| `County.NANTOU_COUNTY` | 南投縣 |
+| `County.YUNLIN_COUNTY` | 雲林縣 |
+| `County.CHIAYI_COUNTY` | 嘉義縣 |
+| `County.PINGTUNG_COUNTY` | 屏東縣 |
+| `County.TAITUNG_COUNTY` | 臺東縣 |
+| `County.HUALIEN_COUNTY` | 花蓮縣 |
+| `County.PENGHU_COUNTY` | 澎湖縣 |
+| `County.KINMEN_COUNTY` | 金門縣 |
+| `County.LIENCHIANG_COUNTY` | 連江縣 |
+
+`County` 不會將代碼或英文名稱轉成成員；`County("63000")` 或 `County("Taipei")` 會拋出 `ValueError`。若要使用代碼或英文名稱，仍可將原始字串直接傳給 API 的 `county` 參數。
+
+此列舉只代表縣市，不適用於模型中的國家欄位 `country`；回傳的 `county_code` 也仍是原始字串，不會自動轉成 `County`。
 
 ## 回傳的資料
 

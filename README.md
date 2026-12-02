@@ -68,6 +68,7 @@ async with Client() as client:
 
 - [使用說明](https://github.com/dashboard-tw/tw-dashboard/blob/main/docs/guide.md)：連線、驗證、回傳資料、分頁、CSV、下載、錯誤處理
 - [API 方法參考](https://github.com/dashboard-tw/tw-dashboard/blob/main/docs/api-reference.md)：所有方法、參數與回傳型別（依資料集分類）
+- [縣市列舉 County](https://github.com/dashboard-tw/tw-dashboard/blob/main/docs/guide.md#縣市列舉-county)：22 縣市對照與查詢範例
 - [範例程式](https://github.com/dashboard-tw/tw-dashboard/tree/main/examples)
 
 ## 開發

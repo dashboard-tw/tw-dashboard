@@ -1,6 +1,7 @@
 from . import models
 from .cache import CacheManager, GlobalCache
 from .client import Client
+from .enums import County
 from .exceptions import (
     APIError,
     MethodNotFound,
@@ -17,9 +18,10 @@ __title__ = "tw_dashboard"
 __author__ = "littlecommandcat"
 __license__ = "MIT"
 __copyright__ = "Copyright 2026-present littlecommandcat"
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = (
+    "County",
     "__version__",
     "APIError",
     "APIResponse",
