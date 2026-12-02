@@ -262,12 +262,12 @@ class EndpointTests(test_core.HTTPTests):
     async def test_authenticate_applies_form_token_and_preserves_it_on_failure(self):
         async with Client() as client:
             client._requester.set_token("old")
-            token = await client.authenticate("id +&", "secret +&")
+            token = await client._authenticate("id +&", "secret +&")
             assert isinstance(token, models.Token)
             assert self.payloads["token"] == ("POST", "application/x-www-form-urlencoded", {"grant_type": "client_credentials", "client_id": "id +&", "client_secret": "secret +&"})
             assert (await client._get("echo")).auth == "Bearer access"
             with self.assertRaises(APIError):
-                await client.authenticate("id", "invalid")
+                await client._authenticate("id", "invalid")
             assert (await client._get("echo")).auth == "Bearer access"
         async with client:
             assert (await client._get("echo")).auth == "Bearer access"
@@ -280,18 +280,18 @@ class EndpointTests(test_core.HTTPTests):
         async with Client() as client:
             token = models.Token(access_token="access", token_type="Bearer", expires_in=86400)
             with patch.object(client, "get_token", new_callable=AsyncMock, return_value=token) as get_token:
-                await client.authenticate("id", "secret")
+                await client._authenticate("id", "secret")
                 assert get_token.call_args.kwargs["timeout"].total == 30
-                await client.authenticate("id", "secret", timeout=5)
+                await client._authenticate("id", "secret", timeout=5)
                 assert get_token.call_args.kwargs["timeout"].total == 5
                 with self.assertRaises(ValueError):
-                    await client.authenticate("id", "secret", timeout=0)
+                    await client._authenticate("id", "secret", timeout=0)
 
     async def test_refresh_uses_cached_credentials_and_replaces_token(self):
         from unittest.mock import AsyncMock, patch
 
-        async with Client() as client:
-            first = await client.authenticate("cached id", "cached secret")
+        async with Client(client_id="cached id", client_secret="cached secret") as client:
+            first = client._cache.get("auth.token")
             assert client._cache.get("auth.token") is first
             credentials = client._cache.get("auth.credentials")
             assert credentials.client_id == "cached id"
@@ -311,7 +311,7 @@ class EndpointTests(test_core.HTTPTests):
         async with Client() as client:
             with self.assertRaises(RuntimeError):
                 await client.refresh_token()
-            await client.authenticate("id", "secret")
+            await client._authenticate("id", "secret")
             other = Client()
             other._requester.set_token("manual")
             with self.assertRaises(RuntimeError):
@@ -324,17 +324,55 @@ class EndpointTests(test_core.HTTPTests):
     async def test_failed_refresh_preserves_cached_auth(self):
         from unittest.mock import AsyncMock, patch
 
-        async with Client() as client:
-            token = await client.authenticate("id", "secret")
+        async with Client(client_id="id", client_secret="secret") as client:
+            token = client._cache.get("auth.token")
             credentials = client._cache.get("auth.credentials")
             with patch.object(client, "get_token", new_callable=AsyncMock, side_effect=TimeoutError):
                 with self.assertRaises(TimeoutError):
                     await client.refresh_token()
             with self.assertRaises(APIError):
-                await client.authenticate("other", "invalid")
+                await client._authenticate("other", "invalid")
             assert client._cache.get("auth.token") is token
             assert client._cache.get("auth.credentials") is credentials
             assert (await client._get("echo")).auth == "Bearer access"
+
+    async def test_constructor_credentials_start_and_restart(self):
+        from unittest.mock import AsyncMock, patch
+
+        client = Client(client_id="id +&", client_secret="secret +&")
+        self.addAsyncCleanup(client.close)
+        assert client.closed
+        with patch.object(client, "get_token", wraps=client.get_token) as get_token:
+            assert await client.start() is client
+            assert (await client._get("echo")).auth == "Bearer access"
+            assert self.payloads["token"][2]["client_id"] == "id +&"
+            session = client._requester._session
+            await client.start()
+            await client.__aenter__()
+            assert client._requester._session is session
+            assert get_token.call_count == 1
+            await client.close()
+            assert client._cache.get("auth.token") is None
+            await client.start()
+            assert get_token.call_count == 2
+            assert client._requester._session is not session
+
+        await client.close()
+        with patch.object(client, "get_token", new_callable=AsyncMock, side_effect=TimeoutError):
+            with self.assertRaises(TimeoutError):
+                await client.start()
+        assert client.closed
+        assert len(client._cache) == 0
+        async with client:
+            assert (await client._get("echo")).auth == "Bearer access"
+
+    async def test_constructor_auth_failure_closes_session(self):
+        client = Client(client_id="id", client_secret="invalid")
+        with self.assertRaises(APIError):
+            async with client:
+                self.fail("Authentication should fail before entering the context")
+        assert client.closed
+        assert len(client._cache) == 0
 
     async def test_csv_rows_are_objects(self):
         async with Client() as client:

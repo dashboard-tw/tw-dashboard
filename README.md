@@ -22,7 +22,7 @@ from tw_dashboard import Client
 
 
 async def main() -> None:
-    async with Client(token=os.environ["DASHBOARD_TOKEN"]) as client:
+    async with Client(client_id=os.environ["CLIENT_ID"], client_secret=os.environ["CLIENT_SECRET"]) as client:
         stations = await client.latest_aqi_obs(county="臺北市")
         for station in stations:
             print(station.site_id, station.aqi, station.status)
@@ -34,7 +34,7 @@ asyncio.run(main())
 不想用 `async with` 的話，也可以自己開關連線：
 
 ```python
-client = Client(token=os.environ["DASHBOARD_TOKEN"])
+client = Client(client_id=os.environ["CLIENT_ID"], client_secret=os.environ["CLIENT_SECRET"])
 await client.start()
 try:
     weather = await client.latest_weather_obs()
@@ -42,11 +42,18 @@ finally:
     await client.stop()
 ```
 
-用 client credentials 換 token：
+在建構時傳入 client credentials，進入 `async with` 或呼叫 `start()` 時會自動換取 token：
 
 ```python
-async with Client() as client:
-    await client.authenticate(client_id, client_secret)
+async with Client(client_id=client_id, client_secret=client_secret) as client:
+    aeds = await client.latest_aed()
+```
+
+用 refresh token 方法：
+
+```python
+async with Client(client_id=client_id, client_secret=client_secret) as client:
+    await client.refresh_token()
     aeds = await client.latest_aed()
 ```
 

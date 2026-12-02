@@ -56,6 +56,14 @@ class CacheTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Requester(timeout)
         first, second = Client(), Client()
+        for credentials in (
+            {"client_id": "id"},
+            {"client_secret": "secret"},
+            {"client_id": "", "client_secret": "secret"},
+            {"client_id": "id", "client_secret": " "},
+        ):
+            with self.subTest(credentials=credentials), self.assertRaises(ValueError):
+                Client(**credentials)
         first._cache.set("key", 1)
         self.assertNotIn("key", second._cache)
 

@@ -19,13 +19,10 @@ def load_env() -> None:
 
 async def main() -> None:
     load_env()
-    client = Client()
+    client = Client(client_id=CLIENT_ID, client_secret=CLIENT_SECRET)
     async with client:
-        await client.authenticate(client_id=CLIENT_ID, client_secret=CLIENT_SECRET)
-        response = await client.latest_aed()
-        
-        for data in response:
-            print(data.to_dict())
+        await client.latest_aed()
+        # 更多操作
 
 if __name__ == "__main__":
     asyncio.run(main())

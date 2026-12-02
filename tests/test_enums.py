@@ -20,6 +20,7 @@ def test_county_names():
         assert isinstance(county, str)
         assert str(county) == county.value
         assert County(county.value) is county
+        assert county.code.isdigit() and len(county.code) == 5
         assert json.loads(json.dumps(serialize({"county": county}))) == {"county": county.value}
     assert County.HSINCHU_CITY != County.HSINCHU_COUNTY
     assert County.CHIAYI_CITY != County.CHIAYI_COUNTY
@@ -39,7 +40,7 @@ def test_county_endpoint_parameter():
         async with Client() as client:
             client._requester._request = AsyncMock(return_value=response)
             await client.latest_aed(county=County.TAIPEI_CITY)
-            assert client._requester._request.call_args.kwargs["params"] == {"county": "臺北市"}
+            assert client._requester._request.call_args.kwargs["params"] == {"county": "63000"}
             response.close.assert_called_once_with()
 
     asyncio.run(run())

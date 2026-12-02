@@ -8,6 +8,7 @@ import aiohttp
 
 from .api import APIMethods
 from .cache import CacheManager
+from .enums import County
 from .model import (
     APIResponse,
     CSVDocument,
@@ -25,7 +26,12 @@ from .utils import MISSING
 class Client(APIMethods):
     """Async API client"""
 
-    def __init__(self, timeout: int | float = 300) -> None:
+    def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, timeout: int | float = 300) -> None:
+        if (client_id is None) != (client_secret is None):
+            raise ValueError("client_id and client_secret must be provided together.")
+        if client_id is not None and (not client_id.strip() or not client_secret.strip()):
+            raise ValueError("client_id and client_secret must be non-empty strings.")
+        self._credentials = (client_id, client_secret) if client_id is not None else None
         self._requester = Requester(timeout)
         self._cache = CacheManager()
 
@@ -40,7 +46,15 @@ class Client(APIMethods):
 
     async def start(self) -> "Client":
         """Open or reuse the session"""
+        if not self.closed:
+            return self
         self._ensure_session()
+        try:
+            if self._credentials is not None:
+                await self._authenticate(*self._credentials)
+        except BaseException:
+            await self.close()
+            raise
         return self
 
     async def stop(self) -> None:
@@ -51,7 +65,7 @@ class Client(APIMethods):
         await self._requester.close()
         self._cache.clear()
 
-    async def authenticate(self, client_id: str, client_secret: str, *, timeout: int | float = 30) -> Token:
+    async def _authenticate(self, client_id: str, client_secret: str, *, timeout: int | float = 30) -> Token:
         """Authenticate and cache credentials"""
         if timeout <= 0:
             raise ValueError("timeout must be greater than zero.")
@@ -67,14 +81,13 @@ class Client(APIMethods):
         """Refresh the cached token"""
         credentials = self._cache.get("auth.credentials")
         if not isinstance(credentials, GetTokenBody):
-            raise RuntimeError("Call authenticate(client_id, client_secret) before refreshing the token.")
+            raise RuntimeError("Start a Client with client_id and client_secret before refreshing the token.")
         if not isinstance(credentials.client_id, str) or not isinstance(credentials.client_secret, str):
             raise ValueError("Cached credentials must contain a client ID and secret.")
-        return await self.authenticate(credentials.client_id, credentials.client_secret, timeout=timeout)
+        return await self._authenticate(credentials.client_id, credentials.client_secret, timeout=timeout)
 
     async def __aenter__(self) -> "Client":
-        self._ensure_session()
-        return self
+        return await self.start()
 
     async def __aexit__(self, exc_type: type[BaseException] | None, exc_value: BaseException | None, traceback: TracebackType | None) -> None:
         await self.close()
@@ -93,7 +106,10 @@ class Client(APIMethods):
                 if required:
                     raise ValueError(f"Missing required parameter: {name}")
                 continue
-            value = serialize(value)
+            if name == "county" and isinstance(value, County):
+                value = value.code
+            else:
+                value = serialize(value)
             if isinstance(value, bool):
                 value = str(value).lower()
             if location == "path":
