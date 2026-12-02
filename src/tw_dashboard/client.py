@@ -33,12 +33,14 @@ class Client(APIMethods):
     def closed(self) -> bool:
         return self._requester.closed
 
-    def _init(self) -> None:
-        self._requester.init()
+    def _ensure_session(self) -> None:
+        """Open a session only when closed"""
+        if self.closed:
+            self._requester.init()
 
     async def start(self) -> "Client":
-        """Open the session"""
-        self._init()
+        """Open or reuse the session"""
+        self._ensure_session()
         return self
 
     async def stop(self) -> None:
@@ -47,6 +49,7 @@ class Client(APIMethods):
 
     async def close(self) -> None:
         await self._requester.close()
+        self._cache.clear()
 
     async def authenticate(self, client_id: str, client_secret: str, *, timeout: int | float = 30) -> Token:
         """Authenticate and cache credentials"""
@@ -70,7 +73,7 @@ class Client(APIMethods):
         return await self.authenticate(credentials.client_id, credentials.client_secret, timeout=timeout)
 
     async def __aenter__(self) -> "Client":
-        self._init()
+        self._ensure_session()
         return self
 
     async def __aexit__(self, exc_type: type[BaseException] | None, exc_value: BaseException | None, traceback: TracebackType | None) -> None:

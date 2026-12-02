@@ -143,17 +143,26 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_start_stop(self):
         client = Client(base_url=self.base_url)
+        self.addAsyncCleanup(client.close)
         self.assertTrue(client.closed)
         self.assertIs(await client.start(), client)
         self.assertFalse(client.closed)
-        with self.assertRaises(SessionExists):
-            await client.start()
+        session = client._requester._session
+        self.assertIs(await client.start(), client)
+        self.assertIs(client._requester._session, session)
+        self.assertIs(await client.__aenter__(), client)
+        self.assertIs(client._requester._session, session)
         self.assertIsNone(await client._request("HEAD", "echo"))
+        client._cache.set("key", "value")
         await client.stop()
         self.assertTrue(client.closed)
+        self.assertTrue(session.closed)
+        self.assertEqual(len(client._cache), 0)
         await client.stop()
         await client.start()
         self.assertFalse(client.closed)
+        self.assertIsNot(client._requester._session, session)
+        self.assertIsNone(await client._request("HEAD", "echo"))
         await client.stop()
         self.assertTrue(client.closed)
 
