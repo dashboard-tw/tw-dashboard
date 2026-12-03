@@ -15,10 +15,10 @@ from .model import APIResponse, CSVDocument, DataObject, Download, TextDocument
 from .requester import Requester
 
 __title__ = "tw_dashboard"
-__author__ = "littlecommandcat"
+__author__ = "Littlecommandcat"
 __license__ = "MIT"
-__copyright__ = "Copyright 2026-present littlecommandcat"
-__version__ = "0.1.1"
+__copyright__ = "Copyright 2026-present Littlecommandcat"
+__version__ = "0.1.0"
 
 __all__ = (
     "County",
