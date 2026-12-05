@@ -1,5 +1,10 @@
 # tw-dashboard
 
+[![PyPI](https://img.shields.io/pypi/v/tw-dashboard.svg)](https://pypi.org/project/tw-dashboard/)
+[![downloads](https://img.shields.io/pypi/dm/tw-dashboard.svg)](https://pypi.org/project/tw-dashboard/)
+[![Python](https://img.shields.io/pypi/pyversions/tw-dashboard.svg)](https://pypi.org/project/tw-dashboard/)
+[![License](https://img.shields.io/github/license/dashboard-tw/tw-dashboard.svg)](https://github.com/dashboard-tw/tw-dashboard/blob/main/LICENSE)
+
 [dashboard.tw](https://dashboard.tw) API 的非同步 Python 套件，以 `aiohttp` 實作，完整型別標註，涵蓋 OpenAPI 文件中 110 個資料集、400+ 個 API 操作。
 
 有部分如 models 由 AI 協助編寫加快開發進度。
