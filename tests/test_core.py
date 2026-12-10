@@ -8,7 +8,6 @@ import aiohttp
 from aiohttp import web
 
 from tw_dashboard import (
-    CacheManager,
     Client,
     MethodNotFound,
     Requester,
@@ -16,12 +15,13 @@ from tw_dashboard import (
     SessionClosed,
     SessionExists,
 )
+from tw_dashboard.cache import _Cache
 from tw_dashboard.utils import MISSING
 
 
 class CacheTests(unittest.TestCase):
     def test_cache_operations(self):
-        cache = CacheManager()
+        cache = _Cache()
         cache.set("key", None)
         self.assertIn("key", cache)
         self.assertIsNone(cache.get("key"))

@@ -40,5 +40,3 @@ class _Cache:
     def __copy__(self) -> dict[str, Any]:
         return self._data.copy()
 
-
-_cache = _Cache()

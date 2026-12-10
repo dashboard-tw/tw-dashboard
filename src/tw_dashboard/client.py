@@ -7,7 +7,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 import aiohttp
 
 from .api import APIMethods
-from .cache import _cache
+from .cache import _Cache
 from .enums import County
 from .http import Requester
 from .model import (
@@ -33,6 +33,7 @@ class Client(APIMethods):
             raise ValueError("client_id and client_secret must be non-empty strings.")
         self._credentials = (client_id, client_secret) if client_id is not None else None
         self._requester = Requester(timeout)
+        self._cache = _Cache()
 
     @property
     def closed(self) -> bool:
@@ -62,7 +63,7 @@ class Client(APIMethods):
 
     async def close(self) -> None:
         await self._requester.close()
-        _cache.clear()
+        self._cache.clear()
 
     async def _authenticate(self, client_id: str, client_secret: str, *, timeout: int | float = 30) -> Token:
         """Authenticate and cache credentials"""
@@ -72,13 +73,13 @@ class Client(APIMethods):
         if not isinstance(token, Token) or token.token_type != "Bearer" or not token.access_token:
             raise ValueError("Expected a non-empty Bearer token response.")
         self._requester.set_token(token.access_token)
-        _cache.set("auth.credentials", GetTokenBody(grant_type="client_credentials", client_id=client_id, client_secret=client_secret), force=True)
-        _cache.set("auth.token", token, force=True)
+        self._cache.set("auth.credentials", GetTokenBody(grant_type="client_credentials", client_id=client_id, client_secret=client_secret), force=True)
+        self._cache.set("auth.token", token, force=True)
         return token
 
     async def refresh_token(self, *, timeout: int | float = 30) -> Token:
         """Refresh the cached token"""
-        credentials = _cache.get("auth.credentials")
+        credentials = self._cache.get("auth.credentials")
         if not isinstance(credentials, GetTokenBody):
             raise RuntimeError("Start a Client with client_id and client_secret before refreshing the token.")
         if not isinstance(credentials.client_id, str) or not isinstance(credentials.client_secret, str):
