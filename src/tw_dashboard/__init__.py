@@ -1,5 +1,4 @@
 from . import models
-from .cache import CacheManager, GlobalCache
 from .client import Client
 from .enums import County
 from .exceptions import (
@@ -11,8 +10,8 @@ from .exceptions import (
     SessionExists,
     TWDashboardException,
 )
+from .http import Requester
 from .model import APIResponse, CSVDocument, DataObject, Download, TextDocument
-from .requester import Requester
 
 __title__ = "tw_dashboard"
 __author__ = "Littlecommandcat"
@@ -30,9 +29,7 @@ __all__ = (
     "Download",
     "TextDocument",
     "models",
-    "CacheManager",
     "Client",
-    "GlobalCache",
     "MethodNotFound",
     "Requester",
     "RequesterException",

@@ -3,7 +3,7 @@ from typing import Any
 from .utils import MISSING
 
 
-class CacheManager:
+class _Cache:
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
 
@@ -41,4 +41,4 @@ class CacheManager:
         return self._data.copy()
 
 
-GlobalCache = CacheManager()
+_cache = _Cache()
