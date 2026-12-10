@@ -17,7 +17,7 @@ __title__ = "tw_dashboard"
 __author__ = "Littlecommandcat"
 __license__ = "MIT"
 __copyright__ = "Copyright 2026-present Littlecommandcat"
-__version__ = "0.1.0"
+__version__ = "0.8.3"
 
 __all__ = (
     "County",
