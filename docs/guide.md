@@ -196,6 +196,21 @@ response.meta      # 例如 models.TableMeta：dataset、source、last_observed_
 response.content   # 原始 bytes
 ```
 
+### 回應快取
+
+`Client` 會把成功的 GET 回應快取 **10 分鐘**。這段期間內用相同參數呼叫同一個方法，會直接回傳快取，不會再送出請求：
+
+```python
+first = await client.latest_aqi_obs(county="臺北市")   # 向伺服器抓取
+again = await client.latest_aqi_obs(county="臺北市")   # 10 分鐘內：直接用快取
+fresh = await client.latest_aqi_obs(county="臺北市", force=True)  # 強制重新抓取，並更新快取
+```
+
+- 參數不同（例如 `county`、`format`、`if_none_match`）會分開快取。
+- 只快取 2xx 回應；錯誤回應與 `304` 都不會被快取。
+- 快取命中時回傳的是同一個物件，修改它會影響之後拿到的快取資料。
+- 用 `Client(cache_ttl=秒數)` 調整時間，`Client(cache_ttl=None)` 停用快取；`client.clear_cache()` 清空所有回應快取，`close()` 時也會清空。
+
 ### 快取（ETag）
 
 資料集方法都接受 `if_none_match`。把上次回應的 `ETag` 帶回去，資料沒變時伺服器會回 `304`，此時 `data` 是 `None`：

@@ -44,6 +44,33 @@ class CacheTests(unittest.TestCase):
         cache.clear()
         self.assertEqual(len(cache), 0)
 
+    def test_cache_ttl(self):
+        cache = _Cache()
+        with patch("tw_dashboard.cache.time.monotonic", return_value=100.0) as clock:
+            cache.set("short", 1, ttl=10)
+            cache.set("forever", 2)
+            cache.set("response:a", 3, ttl=600)
+            with self.assertRaises(KeyError):
+                cache.set("short", 4, ttl=10)
+            clock.return_value = 109.9
+            self.assertEqual(cache.get("short"), 1)
+            clock.return_value = 110.0
+            self.assertNotIn("short", cache)
+            self.assertEqual(cache.get("short", default=5), 5)
+            with self.assertRaises(KeyError):
+                cache.pop("short")
+            cache.set("short", 6, ttl=10)
+            self.assertEqual(len(cache), 3)
+            clock.return_value = 1000.0
+            self.assertEqual(len(cache), 1)
+            self.assertEqual(cache.get("forever"), 2)
+            cache.set("response:b", 7, ttl=600)
+            cache.clear(prefix="response:")
+            self.assertEqual(copy.copy(cache), {"forever": 2})
+        for ttl in (0, -1):
+            with self.assertRaises(ValueError):
+                cache.set("key", 1, ttl=ttl)
+
     def test_missing_sentinel(self):
         self.assertFalse(MISSING)
         self.assertEqual(repr(MISSING), "...")
@@ -64,6 +91,11 @@ class CacheTests(unittest.TestCase):
         ):
             with self.subTest(credentials=credentials), self.assertRaises(ValueError):
                 Client(**credentials)
+        for ttl in (0, -1, True):
+            with self.subTest(cache_ttl=ttl), self.assertRaises(ValueError):
+                Client(cache_ttl=ttl)
+        self.assertEqual(Client()._cache_ttl, 600)
+        self.assertIsNone(Client(cache_ttl=None)._cache_ttl)
         first._cache.set("key", 1)
         self.assertNotIn("key", second._cache)
 

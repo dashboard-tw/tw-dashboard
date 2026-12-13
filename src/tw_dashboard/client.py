@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 from types import TracebackType
 from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -22,18 +23,23 @@ from .models.auth import GetTokenBody, Token
 from .models.error import Error, OAuthError
 from .utils import MISSING
 
+_CACHE_PREFIX = "response:"
+
 
 class Client(APIMethods):
     """Async API client"""
 
-    def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, timeout: int | float = 300) -> None:
+    def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, timeout: int | float = 300, cache_ttl: int | float | None = 600) -> None:
         if (client_id is None) != (client_secret is None):
             raise ValueError("client_id and client_secret must be provided together.")
         if client_id is not None and (not client_id.strip() or not client_secret.strip()):
             raise ValueError("client_id and client_secret must be non-empty strings.")
         self._credentials = (client_id, client_secret) if client_id is not None else None
+        if cache_ttl is not None and (isinstance(cache_ttl, bool) or cache_ttl <= 0):
+            raise ValueError("cache_ttl must be greater than zero or None.")
         self._requester = Requester(timeout)
         self._cache = _Cache()
+        self._cache_ttl = cache_ttl
 
     @property
     def closed(self) -> bool:
@@ -64,6 +70,10 @@ class Client(APIMethods):
     async def close(self) -> None:
         await self._requester.close()
         self._cache.clear()
+
+    def clear_cache(self) -> None:
+        """Drop all cached API responses"""
+        self._cache.clear(prefix=_CACHE_PREFIX)
 
     async def _authenticate(self, client_id: str, client_secret: str, *, timeout: int | float = 30) -> Token:
         """Authenticate and cache credentials"""
@@ -97,7 +107,7 @@ class Client(APIMethods):
         _, data = await self._requester.request(method, path, **kwargs)
         return convert(data)
 
-    async def _call_operation(self, method: str, path: str, arguments: dict[str, Any], *, parameters: tuple[tuple[str, str, bool], ...] = (), response_type: Any = Any, meta_type: Any = None, body: Any = MISSING, body_type: Any = Any, body_required: bool = False, form: bool = False, origin: bool = False, binary: bool = False, detailed: bool = False, **request_options: Any) -> Any:
+    async def _call_operation(self, method: str, path: str, arguments: dict[str, Any], *, parameters: tuple[tuple[str, str, bool], ...] = (), response_type: Any = Any, meta_type: Any = None, body: Any = MISSING, body_type: Any = Any, body_required: bool = False, form: bool = False, origin: bool = False, binary: bool = False, detailed: bool = False, force: bool = False, **request_options: Any) -> Any:
         params = dict(request_options.pop("params", {}))
         headers = dict(request_options.pop("headers", {}))
         for name, location, required in parameters:
@@ -127,6 +137,13 @@ class Client(APIMethods):
         if origin:
             url = urlsplit(base_url)
             base_url = urlunsplit((url.scheme, url.netloc, "", "", ""))
+        # Serve GET responses from the cache until they expire, unless forced
+        cache_key = None
+        if method == "GET" and self._cache_ttl is not None:
+            cache_key = _CACHE_PREFIX + json.dumps([base_url, path, params, headers], sort_keys=True, default=str)
+            cached = MISSING if force else self._cache.get(cache_key, default=MISSING)
+            if isinstance(cached, APIResponse):
+                return cached if detailed else cached.data
         # Preserve compression
         if binary:
             request_options.setdefault("auto_decompress", False)
@@ -157,6 +174,9 @@ class Client(APIMethods):
             if response.status >= 400:
                 from .exceptions import APIError
                 raise APIError(result)
+            if cache_key is not None and 200 <= response.status < 300:
+                self._cache.purge()
+                self._cache.set(cache_key, result, force=True, ttl=self._cache_ttl)
             return result if detailed else data
         finally:
             response.close()

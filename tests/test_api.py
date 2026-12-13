@@ -243,6 +243,55 @@ class EndpointTests(test_core.HTTPTests):
             unchanged = await client.latest_weather_obs(if_none_match="unchanged", detailed=True)
             assert unchanged.status == 304 and unchanged.data is None
 
+    async def test_responses_are_cached_until_expired_or_forced(self):
+        from unittest.mock import patch
+
+        hits = []
+
+        def count(client):
+            original = client._requester._request
+
+            async def counting(*args, **kwargs):
+                hits.append(args)
+                return await original(*args, **kwargs)
+
+            client._requester._request = counting
+
+        async with Client() as client:
+            count(client)
+            with patch("tw_dashboard.cache.time.monotonic", return_value=0.0) as clock:
+                first = await client.latest_weather_obs(detailed=True)
+                again = await client.latest_weather_obs()
+                assert len(hits) == 1
+                assert again is first.data
+                assert (await client.latest_weather_obs(detailed=True)) is first
+                await client.latest_weather_obs(format="csv")
+                assert len(hits) == 2
+                forced = await client.latest_weather_obs(force=True, detailed=True)
+                assert len(hits) == 3 and forced is not first
+                assert (await client.latest_weather_obs(detailed=True)) is forced
+                clock.return_value = 599.0
+                await client.latest_weather_obs()
+                assert len(hits) == 3
+                clock.return_value = 600.0
+                await client.latest_weather_obs()
+                assert len(hits) == 4
+                for _ in range(2):
+                    with self.assertRaises(APIError):
+                        await client.latest_weather_obs(county="error")
+                assert len(hits) == 6
+                for _ in range(2):
+                    await client.latest_weather_obs(if_none_match="unchanged")
+                assert len(hits) == 8
+                client.clear_cache()
+                await client.latest_weather_obs()
+                assert len(hits) == 9
+        async with Client(cache_ttl=None) as client:
+            count(client)
+            await client.latest_weather_obs()
+            await client.latest_weather_obs()
+            assert len(hits) == 11
+
     async def test_token_html_and_errors(self):
         async with Client() as client:
             token = await client.get_token(body={"grant_type": "client_credentials", "client_id": "id", "client_secret": "secret"})

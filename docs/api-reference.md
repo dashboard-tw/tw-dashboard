@@ -10,6 +10,7 @@
 | 參數 | 說明 |
 |---|---|
 | `detailed: bool = False` | 設為 `True` 時回傳 `APIResponse`（含 `status`、`headers`、`raw`、`data`、`meta`），否則只回傳 `data`。 |
+| `force: bool = False` | GET 回應預設快取 10 分鐘（`Client(cache_ttl=...)` 可調整）。|
 | `if_none_match: str` | 送出 `If-None-Match` 標頭，搭配 ETag 做快取（大部分資料集方法都有）。 |
 | `**request_options` | 直接傳給 `aiohttp` 的 `session.request()`，例如 `timeout=aiohttp.ClientTimeout(total=10)`。 |
 
